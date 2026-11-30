@@ -100,7 +100,161 @@ function abortErrorMessage(signal, kind, timeoutMs, llm, base) {
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<{ text: string, usage?: Record<string, number>, raw: unknown }>}
  */
+function usesArkResponses(llm) {
+  return String(llm?.apiStyle || '') === 'responses' || String(llm?.provider || '').toLowerCase() === 'ark';
+}
+
+function arkInput(messages) {
+  return (messages || []).map(message => {
+    const role = message?.role === 'assistant' || message?.role === 'system' ? message.role : 'user';
+    return {
+      role,
+      content: [ { type: 'input_text', text: String(message?.content || '') } ],
+    };
+  });
+}
+
+function arkRequestBody(llm, messages, temperature, maxTokens, stream) {
+  const body = {
+    model: llm.model,
+    stream: Boolean(stream),
+    input: arkInput(messages),
+    temperature,
+  };
+  const limit = Number(maxTokens);
+  if (limit > 0) body.max_output_tokens = limit;
+  if (Array.isArray(llm.tools) && llm.tools.length) body.tools = llm.tools;
+  return body;
+}
+
+function arkMessageText(raw) {
+  const chunks = [];
+  const output = raw?.output || raw?.response?.output || [];
+  for (const item of output) {
+    const content = Array.isArray(item?.content) ? item.content : [];
+    for (const part of content) {
+      const type = String(part?.type || '');
+      if (part?.text && (type === 'output_text' || type === 'text' || !type)) chunks.push(String(part.text));
+    }
+  }
+  if (!chunks.length && typeof raw?.output_text === 'string') chunks.push(raw.output_text);
+  return chunks.join('');
+}
+
+function arkErrorMessage(raw, statusText) {
+  const err = raw?.error;
+  if (typeof err === 'string' && err) return err;
+  if (err && typeof err === 'object') return err.message || JSON.stringify(err);
+  return raw?.message || statusText || 'LLM 请求失败';
+}
+
+function arkStreamDelta(parsed) {
+  const type = String(parsed?.type || '');
+  if (type === 'response.output_text.delta' || type.endsWith('.output_text.delta')) {
+    return String(parsed?.delta || '');
+  }
+  return '';
+}
+
+async function llmChatArk(options) {
+  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal, stream } = options;
+  const base = (llm.baseUrl || '').replace(/\/$/, '');
+  const url = `${base}/responses`;
+  const effectiveTimeout = resolveLlmTimeout(llm, timeoutMs);
+  emitStatus(hooks, { phase: 'llm', label: stream ? '正在流式生成…' : '正在调用模型…' });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), effectiveTimeout);
+  const unbind = bindAbortSignal(signal, controller);
+  const dispatcher = llmDispatcher(effectiveTimeout);
+
+  try {
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${llm.apiKey || ''}`,
+        },
+        body: JSON.stringify(arkRequestBody(llm, messages, temperature, maxTokens, stream)),
+        signal: controller.signal,
+        dispatcher,
+      });
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        throw new Error(abortErrorMessage(signal, stream ? 'stream' : 'chat', effectiveTimeout, llm, base));
+      }
+      const cause = err?.cause?.message || err?.cause?.code || '';
+      const detail = cause ? `${err.message}: ${cause}` : err.message;
+      throw new Error(`${detail}（profile=${llm.profileId}, model=${llm.model}, base=${base}）`);
+    }
+
+    if (!stream) {
+      const raw = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`LLM ${res.status}: ${arkErrorMessage(raw, res.statusText)}`);
+      return { text: arkMessageText(raw).trim(), usage: raw?.usage, raw };
+    }
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`LLM stream ${res.status}: ${errBody.slice(0, 200)}`);
+    }
+    const reader = res.body?.getReader();
+    if (!reader) return llmChatArk({ ...options, stream: false });
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let text = '';
+    let completedText = '';
+    while (true) {
+      let chunk;
+      try {
+        chunk = await reader.read();
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          throw new Error(abortErrorMessage(signal, 'stream', effectiveTimeout, llm, base));
+        }
+        throw err;
+      }
+      const { done, value } = chunk;
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(payload);
+          if (parsed?.type === 'response.failed' || parsed?.error) {
+            throw new Error(`LLM stream: ${arkErrorMessage(parsed, '生成失败')}`);
+          }
+          const delta = arkStreamDelta(parsed);
+          if (delta) {
+            text += delta;
+            hooks?.onDelta?.({ delta, text });
+          }
+          const full = arkMessageText(parsed?.response || parsed);
+          if (full) completedText = full;
+        } catch (err) {
+          if (String(err?.message || '').startsWith('LLM stream:')) throw err;
+        }
+      }
+    }
+    if (!text.trim() && completedText) text = completedText;
+    return { text: text.trim(), raw: null };
+  } finally {
+    clearTimeout(timer);
+    unbind();
+    await dispatcher.close().catch(() => {});
+  }
+}
+
 async function llmChat(options) {
+  if (usesArkResponses(options.llm)) return llmChatArk({ ...options, stream: false });
   if (options.llm?.localOllama || String(options.llm?.provider || '').toLowerCase() === 'ollama') {
     return llmChatOllama(options);
   }
@@ -231,6 +385,7 @@ async function llmChatOllama(options) {
  * @returns {Promise<{ text: string, raw: unknown }>}
  */
 async function llmChatStream(options) {
+  if (usesArkResponses(options.llm)) return llmChatArk({ ...options, stream: true });
   const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal } = options;
   const base = (llm.baseUrl || '').replace(/\/$/, '');
   const url = `${base}/chat/completions`;

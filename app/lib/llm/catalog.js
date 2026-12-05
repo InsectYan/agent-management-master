@@ -13,11 +13,12 @@
  * @property {string} provider
  * @property {string} model
  * @property {string} baseUrl
- * @property {'OPENAI_API_KEY'|'ZHIPU_API_KEY'|'DEEPSEEK_API_KEY'|'ARK_API_KEY'} [apiKeyEnv]
+ * @property {'OPENAI_API_KEY'|'ZHIPU_API_KEY'|'DEEPSEEK_API_KEY'|'ARK_API_KEY'|'TELEAI_API_KEY'} [apiKeyEnv]
  * @property {boolean} [localOllama]
  * @property {string} [modelEnv]
  * @property {'responses'} [apiStyle]
  * @property {Array<{ type: string, max_keyword?: number }>} [tools]
+ * @property {boolean} [disableThinking]
  * @property {number} [defaultMaxTokens]
  */
 
@@ -124,6 +125,17 @@ const CATALOG = [
     defaultMaxTokens: 8192,
   },
   {
+    id: 'ark-deepseek-v4-flash',
+    label: '火山方舟 · DeepSeek V4 Flash',
+    provider: 'ark',
+    model: 'deepseek-v4-1-flash-261017',
+    baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    apiKeyEnv: 'ARK_API_KEY',
+    apiStyle: 'responses',
+    tools: [ { type: 'web_search', max_keyword: 3 } ],
+    defaultMaxTokens: 8192,
+  },
+  {
     id: 'ark-deepseek-v4-flash-economy',
     label: '火山方舟 · DeepSeek V4 Flash Economy',
     provider: 'ark',
@@ -132,6 +144,36 @@ const CATALOG = [
     apiKeyEnv: 'ARK_API_KEY',
     apiStyle: 'responses',
     tools: [ { type: 'web_search', max_keyword: 3 } ],
+    defaultMaxTokens: 8192,
+  },
+  {
+    id: 'teleai-xing41-preview',
+    label: '天翼 · Xing4.1-Preview',
+    provider: 'teleai',
+    model: 'Xing4.1-Preview',
+    baseUrl: 'https://api-maas.teleai.com.cn/v1',
+    apiKeyEnv: 'TELEAI_API_KEY',
+    disableThinking: true,
+    defaultMaxTokens: 8192,
+  },
+  {
+    id: 'teleai-xing40-29b',
+    label: '天翼 · Xing4.0-29B-A4B',
+    provider: 'teleai',
+    model: 'Xing4.0-29B-A4B',
+    baseUrl: 'https://api-maas.teleai.com.cn/v1',
+    apiKeyEnv: 'TELEAI_API_KEY',
+    disableThinking: true,
+    defaultMaxTokens: 8192,
+  },
+  {
+    id: 'teleai-telechat3',
+    label: '天翼 · TeleChat3-438B-A24B',
+    provider: 'teleai',
+    model: 'TeleChat3-438B-A24B',
+    baseUrl: 'https://api-maas.teleai.com.cn/v1',
+    apiKeyEnv: 'TELEAI_API_KEY',
+    disableThinking: true,
     defaultMaxTokens: 8192,
   },
 ];
@@ -198,6 +240,9 @@ function resolveBaseUrl(def) {
   if (def.provider === 'ark') {
     return (process.env.ARK_BASE_URL || def.baseUrl).trim();
   }
+  if (def.provider === 'teleai') {
+    return (process.env.TELEAI_BASE_URL || def.baseUrl).trim();
+  }
   return def.baseUrl;
 }
 
@@ -220,6 +265,7 @@ function defToRuntime(def) {
     localOllama: Boolean(def.localOllama),
     apiStyle: def.apiStyle || '',
     tools: Array.isArray(def.tools) ? def.tools : undefined,
+    disableThinking: Boolean(def.disableThinking),
     defaultMaxTokens: Number(def.defaultMaxTokens) > 0
       ? Number(def.defaultMaxTokens)
       : (def.localOllama ? 2048 : 4096),
@@ -277,7 +323,12 @@ function resolveLlmProfile(profileId, appSettings) {
     'qwen2.5-vl-heretic:72b-q6_k': 'ollama-qwen25vl-heretic-q6k',
     'qwen2.5-vl-heretic:72b-q5_k_m': 'ollama-qwen25vl-heretic-q5km',
     'qwen3.8-27b-turbo-heretic:q4_k_m': 'ollama-qwen38-27b-turbo-heretic',
+    'deepseek-v4-1-flash-261017': 'ark-deepseek-v4-flash',
     'deepseek-v4-1-flash-economy-261017': 'ark-deepseek-v4-flash-economy',
+    'Xing4.1-Preview': 'teleai-xing41-preview',
+    'xing4.1-preview': 'teleai-xing41-preview',
+    'Xing4.0-29B-A4B': 'teleai-xing40-29b',
+    'TeleChat3-438B-A24B': 'teleai-telechat3',
   };
   const normalizedId = (profileId || '').trim();
   const id = aliases[normalizedId] || normalizedId || getPlatformDefaultProfileId(appSettings);

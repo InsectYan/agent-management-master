@@ -9,7 +9,7 @@
  * @typedef {Object} LlmRuntimeConfig
  * @property {string} profileId - 配置档 ID
  * @property {string} label - 展示名称
- * @property {string} provider - 提供商：ollama | openai | zhipu | deepseek
+ * @property {string} provider - 提供商：ollama | openai | zhipu | deepseek | ark | teleai
  * @property {string} model - 模型名
  * @property {string} baseUrl - OpenAI 兼容 API 根地址
  * @property {string} apiKey - API 密钥（Ollama 可为占位 ollama）

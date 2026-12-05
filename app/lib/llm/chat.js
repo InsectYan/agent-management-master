@@ -100,6 +100,31 @@ function abortErrorMessage(signal, kind, timeoutMs, llm, base) {
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<{ text: string, usage?: Record<string, number>, raw: unknown }>}
  */
+function completionBody(llm, messages, temperature, maxTokens, stream) {
+  const body = applyLocalChatOptions(llm, {
+    model: llm.model,
+    messages,
+    temperature,
+    max_tokens: maxTokens,
+    stream: Boolean(stream),
+  });
+  if (String(llm?.provider || '').toLowerCase() !== 'teleai') return body;
+  const limit = Number(body.max_tokens);
+  if (limit > 0) {
+    body.max_completion_tokens = limit;
+    delete body.max_tokens;
+  }
+  if (llm.disableThinking) body.chat_template_kwargs = { enable_thinking: false };
+  return body;
+}
+
+function messageText(message) {
+  const content = message?.content;
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.map(part => (typeof part === 'string' ? part : part?.text || '')).join('');
+}
+
 function usesArkResponses(llm) {
   return String(llm?.apiStyle || '') === 'responses' || String(llm?.provider || '').toLowerCase() === 'ark';
 }
@@ -279,13 +304,7 @@ async function llmChat(options) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${llm.apiKey || 'ollama'}`,
         },
-        body: JSON.stringify(applyLocalChatOptions(llm, {
-          model: llm.model,
-          messages,
-          temperature,
-          max_tokens: maxTokens,
-          stream: false,
-        })),
+        body: JSON.stringify(completionBody(llm, messages, temperature, maxTokens, false)),
         signal: controller.signal,
         dispatcher,
       });
@@ -307,7 +326,7 @@ async function llmChat(options) {
       throw new Error(`LLM ${res.status}: ${msg}`);
     }
 
-    const text = String(raw?.choices?.[0]?.message?.content || '').trim();
+    const text = messageText(raw?.choices?.[0]?.message).trim();
     return { text, usage: raw?.usage, raw };
   } finally {
     await dispatcher.close().catch(() => {});
@@ -407,13 +426,7 @@ async function llmChatStream(options) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${llm.apiKey || 'ollama'}`,
         },
-        body: JSON.stringify(applyLocalChatOptions(llm, {
-          model: llm.model,
-          messages,
-          temperature,
-          max_tokens: maxTokens,
-          stream: true,
-        })),
+        body: JSON.stringify(completionBody(llm, messages, temperature, maxTokens, true)),
         signal: controller.signal,
         dispatcher,
       });
@@ -463,7 +476,7 @@ async function llmChatStream(options) {
         if (!payload || payload === '[DONE]') continue;
         try {
           const parsed = JSON.parse(payload);
-          const delta = parsed?.choices?.[0]?.delta?.content || '';
+          const delta = messageText(parsed?.choices?.[0]?.delta);
           if (delta) {
             text += delta;
             hooks?.onDelta?.({ delta, text });

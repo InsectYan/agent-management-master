@@ -58,7 +58,7 @@ module.exports = {
       llmTimeoutMs: 21600000,
       localLlmTimeoutMs: 21600000,
       parseStepOutput: parseFitnessStep,
-      jsonSchemaHint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"positive_zh":"【风格】【场记】【时长】【时间轴】","frame_start_zh":"","frame_end_zh":"","negative_zh":"禁止水印，禁止字幕","production_note":""}],"reply":"已写入","summary":"已写入"}',
+      jsonSchemaHint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"positive_zh":"【场记】【时长】【时间轴】","frame_start_zh":"","frame_end_zh":"","negative_zh":"禁止水印，禁止字幕","production_note":""}],"reply":"已写入","summary":"已写入"}',
       userContextFields: [
         'requirement',
         'shots',
@@ -94,11 +94,7 @@ module.exports = {
         throw err;
       }
       const stylePrompt = enrichStylePrompt(params);
-      const styleLine = [
-        '画面风格：' + String(params.visual_style_label || params.visual_style || '未指定'),
-        '风格描述：' + stylePrompt,
-        '改写后的【风格】先留画风公式说明，再留风格层，两段都要在。',
-      ].join('\n');
+      const styleLine = '不要把画面风格写进正文，也不要写【风格】。画面风格在提交生图、生视频时加在开头。风格说明只用来选光影和材质用词。';
       const step = '项目已勾选健身，这一镜走收口。这一次只改写 positive_zh。时长保持这一镜已有的秒数，按镜头内容落在 5 到 15 秒，不要改成固定秒数。';
       return {
         ...params,

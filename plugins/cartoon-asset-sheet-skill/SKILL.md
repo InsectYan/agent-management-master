@@ -17,7 +17,7 @@
 - `look`：剧本里的外形或空间说明
 - `note`：本章补充
 - `visual_style_label`：项目风格名称
-- `visual_style_prompt`：项目风格说明全文。人物设定图提示词开头要写上
+- `visual_style_prompt`：项目风格说明。只用来选用词，不要写进提示词开头。出图时再加在最前面。
 - `body`：章节正文节选
 
 ## 出参

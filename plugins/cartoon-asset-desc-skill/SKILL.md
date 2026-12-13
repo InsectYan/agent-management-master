@@ -16,7 +16,7 @@
 - `name`：资产名称
 - `notes`：已有外形、空间或备注
 - `visual_style`：项目画风取值，只抽取这一条风格知识
-- `visual_style_label` / `visual_style_prompt`：项目风格名称和说明
+- `visual_style_label` / `visual_style_prompt`：项目风格名称和说明。只用来选服装、光影和材质用词，不要写进描述开头。出图时再加在提示词最前面。
 - `av_nude`：为 true 时人物描述写成全裸
 
 ## 出参

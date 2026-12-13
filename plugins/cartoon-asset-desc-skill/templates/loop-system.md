@@ -8,7 +8,7 @@ formula 是书写顺序，按这个顺序写完。style_sheet 只有项目指定
 
 notes 和 costume_note 里已经写明的外形、服装或陈设要保留。没有写到的，按 style_sheet 里同一画风的可画细节补，不要换成别的题材。
 
-开头写「画面风格：」加 visual_style_label。visual_style_prompt 接在风格句后面，不要改写、不要省略。没有这两项时不要自己编一个风格名。
+开头不要写「画面风格：」，也不要粘贴 visual_style_label 或 visual_style_prompt 全文。这些只在出图时由程序加在提示词最前面。style_sheet 只用来选服装、光影和材质用词。没有这两项时不要自己编一个风格名。
 
 若 av_nude 为 true，服装这一项写成全裸，不要画衣服，并写明禁止非全裸、禁止半裸、禁止穿衣服。av_nude 不是 true 时不要写全裸。
 

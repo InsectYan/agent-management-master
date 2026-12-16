@@ -16,7 +16,7 @@ function directionBlock(mode) {
   const note = mode === 'outline'
     ? '这一步是大纲。下文全文用来决定拆几条、站位、动作是否具体、对白怎么拆、前后姿态怎么接。不要在 description 里写【0-X秒】时间轴，也不要把词库整段抄进 description。shot_sizes、camera_moves 从下文景别和运镜里选，并收成平台枚举。'
     : mode === 'expand'
-      ? '这一步是单镜扩写。下文全文落实进这一条 description。剧本格式头之后写承接、场景描述、站位、角色、道具，再写时间档。每一档都写景别、拍摄视角、运镜、具体动作、微动作、表情、情绪、台词语气或内心独白、与剧情相符的光影或动作特效、具体音效。'
+      ? '这一步是单镜扩写。下文词库照用。一镜到底和不切镜头按需要分开选用，运镜不另加强限制。整段不是一镜到底时，镜头说明放在每个时间档开头，格式仍是一整段。一次性肢体动作约 0.5 秒。同场场景和光线沿用 scene_sheet，不要改房间和明暗。'
       : '这一步直接出完整分镜。下文全文落实进每条 description，写法与单镜扩写相同。';
   return [ note, '', loadTemplate('shot-from-script.md') ].join('\n');
 }

@@ -26,7 +26,7 @@ function fitDurationSec(proposed, dialogue, fallback = DEFAULT_DURATION_SEC) {
   if (!speech) return video;
   const withSpeech = Math.max(video, speech);
   const chosen = raw > video ? Math.max(withSpeech, raw) : withSpeech;
-  return Math.min(30, chosen);
+  return Math.min(20, chosen);
 }
 
 function stripThink(text) {

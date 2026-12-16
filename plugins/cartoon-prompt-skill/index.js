@@ -41,7 +41,7 @@ function partContract(part) {
 module.exports = {
   name: 'cartoon-prompt-skill',
   project: 'cartoon',
-  version: '0.5.0',
+  version: '0.6.0',
   description: '为分镜写正负提示词，不改节点图，不提交 ComfyUI',
   scheme: 'loop',
   routes: [
@@ -138,8 +138,11 @@ module.exports = {
           actionBlock(shots),
           contract.line,
           '只依据 shot.source_excerpt、description、dialogue 和 shot.requirement 写这一镜。source_excerpt 是这一镜对应的原文段，别的镜头可能共用同一段。没有这一段时不要回读整章。shot.requirement 有内容时，画面必须参考这段要求提示。',
+          shots.some(item => item?.scene_sheet)
+            ? 'shot.scene_sheet 是同一场已经写好的场记。视频、首帧、尾帧的【场记】与它逐字相同，不要改房间、光源和明暗。'
+            : '这一镜没有 scene_sheet，说明本场还没有可共用的场记。按 scene_heading 或 scene_label 和这一镜原文写第一份，不写人物姿态。',
           shots.some(item => item?.prev_shot)
-            ? 'shot.prev_shot 是上一镜已经拍过的剧情和提示词，只用来核对这一镜从哪里接上。不要把上一镜的情节再开一遍，也不要跳过这一镜原文里还没拍的句子。'
+            ? 'shot.prev_shot 是上一镜已经拍过的剧情和提示词，只用来从结束姿态接上。不要把上一镜的情节再开一遍，也不要跳过这一镜原文里还没拍的句子。'
             : '',
           localUseNote,
           requirementBlock(params.requirement),

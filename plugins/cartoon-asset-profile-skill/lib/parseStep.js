@@ -94,6 +94,46 @@ function floorAvAge(character, body) {
   };
 }
 
+function knownPeople(text) {
+  return String(text || '').split('\n').map(line => {
+    const parts = line.split('｜').map(item => item.trim());
+    if (parts[0] !== '人物' || !parts[1]) return null;
+    const name = clean(parts[1], 16);
+    const identities = [];
+    parts.slice(2).forEach(part => {
+      if (/^身份[：:]/.test(part)) identities.push(part.replace(/^身份[：:]/, ''));
+      const inline = part.match(/身份[：:]([^；;]+)/);
+      if (inline) identities.push(inline[1]);
+    });
+    return name ? { name, identities: identitiesOf(identities, name) } : null;
+  }).filter(Boolean);
+}
+
+function resolveKnownName(name, identities, people) {
+  const exact = people.find(item => item.name === name);
+  if (exact) return { name, identities: identitiesOf([ ...identities, ...exact.identities ], name) };
+  const keys = new Set([ name, ...identities ]);
+  const hits = people.filter(item => [ item.name, ...item.identities ].some(token => keys.has(token)));
+  if (hits.length !== 1) return { name, identities };
+  return {
+    name: hits[0].name,
+    identities: identitiesOf([ name, ...identities, ...hits[0].identities ], hits[0].name),
+  };
+}
+
+function identitiesOf(raw, name) {
+  const source = (Array.isArray(raw) ? raw : [ raw ]).flatMap(item => String(item || '').split(/[、，,;/｜|]/));
+  const seen = new Set();
+  const list = [];
+  source.forEach(item => {
+    const text = clean(item, 16);
+    if (!text || text === name || seen.has(text) || /^(众人|路人|群众|他|她|它)$/.test(text)) return;
+    seen.add(text);
+    list.push(text);
+  });
+  return list.slice(0, 12);
+}
+
 function slotsOf(raw, labels, body) {
   const source = raw && typeof raw === 'object' ? raw : {};
   const slots = {};
@@ -111,12 +151,17 @@ function parseProfileStep(rawText, context = {}) {
   const parsedOk = Array.isArray(parsed.characters) || Array.isArray(parsed.scenes);
   const characters = [];
   const seenPeople = new Set();
+  const known = knownPeople(context.input?.known_assets);
   for (const item of Array.isArray(parsed.characters) ? parsed.characters : []) {
-    const name = clean(item?.name, 16);
-    if (!name || seenPeople.has(name) || /^(众人|路人|群众|他|她|它)$/.test(name)) continue;
+    const rawName = clean(item?.name, 16);
+    if (!rawName || /^(众人|路人|群众|他|她|它)$/.test(rawName)) continue;
+    const resolved = resolveKnownName(rawName, identitiesOf(item?.identities || item?.aliases, rawName), known);
+    const name = resolved.name;
+    if (!name || seenPeople.has(name)) continue;
     seenPeople.add(name);
     const character = {
       name,
+      identities: resolved.identities,
       tone: TONES.has(item?.tone) ? item.tone : '中性',
       tone_words: clean(item?.tone_words, 16),
       slots: slotsOf(item?.slots, PERSON_SLOTS, body),

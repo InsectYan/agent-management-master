@@ -31,7 +31,7 @@ module.exports = {
       llmTimeoutMs: 21600000,
       localLlmTimeoutMs: 21600000,
       parseStepOutput: parseProfileStep,
-      jsonSchemaHint: '{"done":true,"continue":false,"thinking":"","reply":"","summary":"","characters":[{"name":"","tone":"正向","tone_words":"","slots":{"性别":{"text":"男","source":"原文","evidence":"","basis":""},"年龄":{"text":"","source":"轻推","evidence":"","basis":""}},"chapter_costume":""}],"scenes":[{"name":"","slots":{"空间":{"text":"室内","source":"原文","evidence":"","basis":""}}}]}',
+      jsonSchemaHint: '{"done":true,"continue":false,"thinking":"","reply":"","summary":"","characters":[{"name":"","identities":[],"tone":"正向","tone_words":"","slots":{"性别":{"text":"男","source":"原文","evidence":"","basis":""},"年龄":{"text":"","source":"轻推","evidence":"","basis":""}},"chapter_costume":""}],"scenes":[{"name":"","slots":{"空间":{"text":"室内","source":"原文","evidence":"","basis":""}}}]}',
       userContextFields: [ 'chapter_title', 'body', 'script_cast', 'known_assets', 'visual_style_label', 'era_note', 'av_mode' ],
       initialState: { thinking: '', reply: '', summary: '', characters: [], scenes: [] },
       stateMerge: {

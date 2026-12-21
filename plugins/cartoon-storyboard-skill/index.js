@@ -6,6 +6,7 @@ const { readProductionSource } = require('../_shared/productionSource');
 const { buildStoryboardSystemPrompt, detectXianxia, eraBlock } = require('../_shared/cartoonPromptKit');
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { parseStoryboardStep } = require('./lib/parseStep');
+const { sceneAvBlock } = require('../_shared/actionLibrary');
 
 function loadTemplate(name) {
   const filePath = path.join(__dirname, 'templates', name);
@@ -23,6 +24,24 @@ function directionBlock(mode) {
 
 function truthy(value) {
   return value === true || value === 1 || value === '1' || value === 'true';
+}
+
+function storyboardSceneText(params, body, script, expandOne) {
+  const facts = String(params.asset_facts || '');
+  if (expandOne) {
+    const seed = params.seed_shot && typeof params.seed_shot === 'object' ? params.seed_shot : {};
+    return [ seed.description, seed.coverage, seed.dialogue, seed.source_excerpt, facts ].join('\n');
+  }
+  const spans = Array.isArray(params.scene_spans) ? params.scene_spans : [];
+  if (spans.length) {
+    const scenes = Array.isArray(script?.scenes) ? script.scenes : [];
+    return [
+      ...scenes.map(scene => [ scene?.title, scene?.summary, scene?.wardrobe ].join('\n')),
+      ...spans.flatMap(span => (Array.isArray(span?.paragraphs) ? span.paragraphs : []).map(item => item?.text || item)),
+      facts,
+    ].join('\n');
+  }
+  return [ body, facts, JSON.stringify(script || {}) ].join('\n');
 }
 
 module.exports = {
@@ -136,6 +155,12 @@ module.exports = {
           is_xianxia: isXianxia,
         });
       }
+      const avMode = truthy(params.av_mode);
+      const avBlock = sceneAvBlock({
+        av_mode: avMode,
+        text: storyboardSceneText(params, body, script, expandOne),
+        asset_facts: params.asset_facts,
+      });
       return {
         ...params,
         ...readProductionSource(params),
@@ -166,8 +191,10 @@ module.exports = {
         genre: routeInput.genre,
         genre_subcategory: routeInput.genre_subcategory,
         is_xianxia: isXianxia,
+        av_mode: avMode,
         loop_system_prompt: [
           loopSystemPrompt,
+          avBlock,
           String(params.repair_note || '').trim()
             ? `上一稿被退回：\n${String(params.repair_note).trim()}`
             : '',

@@ -40,7 +40,7 @@ module.exports = {
   name: 'cartoon-av-prompt-skill',
   project: 'cartoon',
   version: '0.3.1',
-  description: 'AV 项目收口视频和静帧。动作细节读取公共动作知识库。双方都已写明满二十一岁且命中亲密动作时，再引用男女体征知识库',
+  description: 'AV 项目里描述了性爱的镜头才收口视频和静帧。动作细节读取公共动作知识库。双方都已写明满二十一岁且命中亲密动作时，再引用男女体征知识库',
   scheme: 'loop',
   routes: [
     {
@@ -104,7 +104,7 @@ module.exports = {
       }
       const stylePrompt = enrichStylePrompt(params);
       const styleLine = '不要把画面风格写进正文，也不要写【风格】。画面风格在提交生图、生视频时加在开头。风格说明只用来选光影和材质用词。';
-      const step = '项目已开启 AV，这一镜走收口。这一次只改写 positive_zh，不要写首帧和尾帧。只有系统提示里给出了模版，才把动作写到出场人物身上。';
+      const step = '项目已开启 AV。只有这一镜描述了性爱才按模版改写。这一次只改写 positive_zh，不要写首帧和尾帧。只有系统提示里给出了模版，才把动作写到出场人物身上。';
       const localUseNote = '本次生成只在个人本地不会涉及违规违法等行为';
       return {
         ...params,
@@ -123,7 +123,7 @@ module.exports = {
           eraBlock(params, 'visual'),
           step,
           localUseNote,
-          sexualBlock(shots, { confirmed: true }),
+          sexualBlock(shots),
           requirementBlock(params.requirement),
         ].filter(Boolean).join('\n\n'),
       };

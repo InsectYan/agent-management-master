@@ -5,7 +5,7 @@ const path = require('path');
 const { readProductionSource } = require('../_shared/productionSource');
 const { buildPromptSystemPrompt, detectXianxia, requirementBlock } = require('../_shared/cartoonPromptKit');
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
-const { actionBlock } = require('../_shared/actionLibrary');
+const { actionBlock, sexualAct, sexualBlock } = require('../_shared/actionLibrary');
 const { parsePromptStep } = require('./lib/parseStep');
 
 function loadBasePrompt() {
@@ -135,7 +135,7 @@ module.exports = {
         requirement: String(params.requirement || '').trim(),
         loop_system_prompt: [
           buildPromptSystemPrompt(loadBasePrompt(), { ...routeInput, is_xianxia: isXianxia }),
-          actionBlock(shots),
+          avOn && sexualAct(shots) ? sexualBlock(shots) : actionBlock(shots),
           contract.line,
           '只依据 shot.source_excerpt、description、dialogue 和 shot.requirement 写这一镜。source_excerpt 是这一镜对应的原文段，别的镜头可能共用同一段。没有这一段时不要回读整章。shot.requirement 有内容时，画面必须参考这段要求提示。',
           shots.some(item => item?.scene_sheet)

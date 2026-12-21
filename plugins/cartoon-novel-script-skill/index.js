@@ -1,6 +1,9 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { parseNovelScriptStep } = require('./lib/parseStep');
+const { scriptAvBlock } = require('../_shared/actionLibrary');
 
 module.exports = {
   name: 'cartoon-novel-script-skill',
@@ -32,7 +35,7 @@ module.exports = {
       localLlmTimeoutMs: 21600000,
       parseStepOutput: parseNovelScriptStep,
       jsonSchemaHint: '{"done":true,"continue":false,"thinking":"","reply":"已把小说转成剧本","summary":"已把小说转成剧本","script_text":""}',
-      userContextFields: [ 'chapter_title', 'body', 'era_note' ],
+      userContextFields: [ 'chapter_title', 'body', 'era_note', 'av_mode', 'asset_facts' ],
       initialState: { thinking: '', reply: '', summary: '', script_text: '' },
       stateMerge: {
         thinking: 'replace',
@@ -50,12 +53,19 @@ module.exports = {
         err.status = 400;
         throw err;
       }
+      const avMode = params.av_mode === true || params.av_mode === 'true' || params.av_mode === 1;
       return {
         ...params,
         action: 'draft',
         topic: String(params.chapter_title || '未命名章节').slice(0, 80),
         era_note: String(params.era_note || '').slice(0, 2000),
+        av_mode: avMode,
+        asset_facts: String(params.asset_facts || '').trim(),
         body,
+        loop_system_prompt: [
+          fs.readFileSync(path.join(__dirname, 'templates', 'loop-system.md'), 'utf8').trim(),
+          scriptAvBlock({ av_mode: avMode, body, asset_facts: params.asset_facts }),
+        ].filter(Boolean).join('\n\n'),
       };
     },
   },

@@ -2,6 +2,7 @@
 
 const { normalizeOmissions } = require('../../_shared/storyCoverage');
 const { settleScript, repairLines } = require('./scriptGate');
+const { adultsConfirmed, hasActionChange, sexualActText } = require('../../_shared/actionLibrary');
 
 function stripThink(text) {
   return String(text || '')
@@ -155,6 +156,13 @@ function parseScriptStep(rawText, ctx = {}) {
   const avMode = input.av_mode === true || input.av_mode === 1 || input.av_mode === '1' || input.av_mode === 'true';
   const settled = settleScript(draft, input.body, 0, { requireWardrobe: avMode });
   const issues = settled.issues.slice();
+  if (avMode) {
+    const summaries = (settled.script.scenes || []).map(scene => String(scene?.summary || '')).join('\n');
+    const chapter = [ input.body, input.asset_facts, summaries ].join('\n');
+    if (sexualActText(chapter) && adultsConfirmed(chapter) && !hasActionChange(summaries)) {
+      issues.push('性爱场次没有动作变化，按给出的动作模版补 3 到 5 个看得见的动作');
+    }
+  }
   if (truncated) {
     issues.unshift('回答在写完前被截断。请把这一章的全部场次重新写成一个完整 JSON，已经写出的场次也要重写进去');
   }

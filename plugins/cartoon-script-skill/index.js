@@ -1,7 +1,10 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { readProductionSource } = require('../_shared/productionSource');
 const { parseScriptStep } = require('./lib/parseStep');
+const { scriptAvBlock } = require('../_shared/actionLibrary');
 
 module.exports = {
   name: 'cartoon-script-skill',
@@ -87,6 +90,16 @@ module.exports = {
       [ 'visual_style', 'visual_style_label', 'visual_style_prompt', 'genre', 'genre_subcategory', 'is_xianxia' ].forEach(key => {
         delete next[key];
       });
+      const avMode = params.av_mode === true || params.av_mode === 'true' || params.av_mode === 1;
+      next.av_mode = avMode;
+      next.loop_system_prompt = [
+        fs.readFileSync(path.join(__dirname, 'templates', 'loop-system.md'), 'utf8').trim(),
+        scriptAvBlock({
+          av_mode: avMode,
+          body,
+          asset_facts: params.asset_facts,
+        }),
+      ].filter(Boolean).join('\n\n');
       return next;
     },
   },

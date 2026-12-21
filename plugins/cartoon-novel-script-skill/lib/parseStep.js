@@ -36,13 +36,24 @@ function scriptTextOf(rawText) {
   return stripped;
 }
 
-function parseNovelScriptStep(rawText) {
+const { adultsConfirmed, hasActionChange, needsBeatFill } = require('../../_shared/actionLibrary');
+
+function parseNovelScriptStep(rawText, ctx = {}) {
   const scriptText = scriptTextOf(rawText);
-  const ok = scriptText.length >= 20;
-  const reply = ok ? '已把小说转成剧本' : '没有得到剧本正文';
+  const input = ctx.input || {};
+  const avMode = input.av_mode === true || input.av_mode === 'true' || input.av_mode === 1;
+  const chapter = [ input.body, input.asset_facts ].join('\n');
+  const missingBeats = avMode && needsBeatFill(input.body) && adultsConfirmed(chapter) && !hasActionChange(scriptText);
+  const ok = scriptText.length >= 20 && !missingBeats;
+  const reply = missingBeats
+    ? '性爱场面没有动作变化，按给出的动作模版补 3 到 5 个看得见的动作'
+    : (scriptText.length >= 20 ? '已把小说转成剧本' : '没有得到剧本正文');
+  const step = Number(ctx.step) || 0;
+  const maxSteps = Number(ctx.maxSteps) > 0 ? Number(ctx.maxSteps) : 1;
+  const canRepair = !ok && step < maxSteps - 1;
   return {
-    continue: !ok,
-    done: ok,
+    continue: canRepair,
+    done: !canRepair,
     thinking: '',
     reply,
     summary: reply,

@@ -110,6 +110,31 @@ function eraBlock(input = {}, mode = 'visual') {
   return [ '时代背景说明：', note, tail ].join('\n');
 }
 
+function pickDurationOption(value, options, fallback) {
+  const n = Number(value);
+  return options.includes(n) ? n : fallback;
+}
+
+function durationRuleBlock(params = {}) {
+  const videoMax = pickDurationOption(params.video_max_sec, [ 5, 10, 15, 20 ], 15);
+  const extraRaw = params.dialogue_extra_sec;
+  const dialogueExtra = extraRaw == null || extraRaw === ''
+    ? 5
+    : pickDurationOption(extraRaw, [ 0, 5, 10 ], 5);
+  const totalMax = videoMax + dialogueExtra;
+  const lines = [
+    '这次生成的时长规则覆盖上文里写死的秒数。',
+    `动作时长上限 ${videoMax} 秒。没有对白时，镜头收在 5 到 ${videoMax} 秒。`,
+  ];
+  if (dialogueExtra > 0) {
+    lines.push(`允许对白最长延时 ${dialogueExtra} 秒。有对白时，按大约每秒 4 个字估算，说不完可以补时，总时长最多 ${totalMax} 秒。`);
+  } else {
+    lines.push(`不允许对白延时。有对白时总时长仍不超过 ${videoMax} 秒。说不完就把对白拆到下一条，不要删字，也不要加速。`);
+  }
+  lines.push(`动作本身超过 ${videoMax} 秒就再拆一条。对白连补时也超过 ${totalMax} 秒时，把对白拆到下一条。`);
+  return lines.join('\n');
+}
+
 function requirementBlock(text) {
   const requirement = String(text || '').trim();
   if (!requirement) return '';
@@ -147,5 +172,6 @@ module.exports = {
   buildPromptSystemPrompt,
   eraBlock,
   requirementBlock,
+  durationRuleBlock,
   readRef,
 };

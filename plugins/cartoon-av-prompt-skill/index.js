@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readProductionSource } = require('../_shared/productionSource');
-const { requirementBlock, eraBlock } = require('../_shared/cartoonPromptKit');
+const { requirementBlock, eraBlock, durationRuleBlock } = require('../_shared/cartoonPromptKit');
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { parsePromptStep, missingDialogueLines } = require('../cartoon-prompt-skill/lib/parseStep');
 const { sexualBlock } = require('../_shared/actionLibrary');
@@ -78,6 +78,8 @@ module.exports = {
         'av_mode',
         'asset_facts',
         'local_use_note',
+        'video_max_sec',
+        'dialogue_extra_sec',
       ],
       initialState: { thinking: '', reply: '', summary: '', prompts: [] },
       stateMerge: {
@@ -124,6 +126,7 @@ module.exports = {
           step,
           localUseNote,
           sexualBlock(shots),
+          durationRuleBlock(params),
           requirementBlock(params.requirement),
         ].filter(Boolean).join('\n\n'),
       };

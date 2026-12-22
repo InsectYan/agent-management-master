@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readProductionSource } = require('../_shared/productionSource');
-const { buildPromptSystemPrompt, detectXianxia, requirementBlock } = require('../_shared/cartoonPromptKit');
+const { buildPromptSystemPrompt, detectXianxia, requirementBlock, durationRuleBlock } = require('../_shared/cartoonPromptKit');
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { actionBlock, sexualAct, sexualBlock } = require('../_shared/actionLibrary');
 const { parsePromptStep } = require('./lib/parseStep');
@@ -84,6 +84,8 @@ module.exports = {
         'content_type',
         'asset_facts',
         'local_use_note',
+        'video_max_sec',
+        'dialogue_extra_sec',
       ],
       initialState: { thinking: '', reply: '', summary: '', prompts: [] },
       stateMerge: {
@@ -145,6 +147,7 @@ module.exports = {
             ? 'shot.prev_shot 是上一镜已经拍过的剧情和提示词，只用来从结束姿态接上。不要把上一镜的情节再开一遍，也不要跳过这一镜原文里还没拍的句子。'
             : '',
           localUseNote,
+          durationRuleBlock(params),
           requirementBlock(params.requirement),
         ].filter(Boolean).join('\n\n'),
       };

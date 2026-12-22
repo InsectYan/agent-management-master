@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readProductionSource } = require('../_shared/productionSource');
-const { buildStoryboardSystemPrompt, detectXianxia, eraBlock } = require('../_shared/cartoonPromptKit');
+const { buildStoryboardSystemPrompt, detectXianxia, eraBlock, durationRuleBlock } = require('../_shared/cartoonPromptKit');
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { parseStoryboardStep } = require('./lib/parseStep');
 const { sceneAvBlock } = require('../_shared/actionLibrary');
@@ -96,6 +96,8 @@ module.exports = {
         'asset_facts',
         'prev_shot',
         'repair_note',
+        'video_max_sec',
+        'dialogue_extra_sec',
       ],
       initialState: { thinking: '', reply: '', summary: '', shots: [], omissions: [] },
       stateMerge: {
@@ -195,6 +197,7 @@ module.exports = {
         loop_system_prompt: [
           loopSystemPrompt,
           avBlock,
+          durationRuleBlock(params),
           String(params.repair_note || '').trim()
             ? `上一稿被退回：\n${String(params.repair_note).trim()}`
             : '',

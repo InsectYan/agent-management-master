@@ -7,16 +7,15 @@ function readPromptField(rawText) {
   const matched = source.match(/"prompt"\s*:\s*"((?:\\.|[^"\\])*)"/);
   if (!matched) return '';
   return matched[1]
-    .replace(/\\n/g, ' ')
+    .replace(/\\n/g, '\n')
     .replace(/\\"/g, '"')
     .replace(/\\\\/g, '\\')
-    .replace(/\s+/g, ' ')
     .trim();
 }
 
 function parseSheetStep(rawText) {
   const parsed = readJsonObject(rawText);
-  const prompt = String(parsed.prompt || readPromptField(rawText) || '').replace(/\s+/g, ' ').trim();
+  const prompt = String(parsed.prompt || readPromptField(rawText) || '').replace(/\r\n/g, '\n').trim();
   const reply = String(parsed.reply || parsed.summary || prompt).trim();
   return {
     continue: false,

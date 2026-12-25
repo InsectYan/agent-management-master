@@ -108,6 +108,7 @@ docs/schemes/      # 各方案说明文档
 | **cartoon-script-skill** | 把章节整理成生产剧本。故事包和本地文案不能同时传入 | cartoon-sub |
 | **cartoon-storyboard-skill** | 拆生产分镜 | cartoon-sub |
 | **cartoon-prompt-skill** | 写画面提示词，不改节点图 | cartoon-sub |
+| **cartoon-dense-prompt-skill** | 高密度画面提示词，写满姿态和姿态导致的身体变化 | cartoon-sub |
 | **cartoon-asset-skill** | 建议绑定已有资产 | cartoon-sub |
 | **cartoon-voice-skill** | 配音时间轴建议，不返回音频 | cartoon-sub |
 | **cartoon-review-skill** | 视频初审问题，不代替人工通过或驳回 | cartoon-sub |

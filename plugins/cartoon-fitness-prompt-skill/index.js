@@ -71,6 +71,9 @@ module.exports = {
         'asset_facts',
         'video_max_sec',
         'dialogue_extra_sec',
+        'dense_prompt',
+        'dense_video_prompt',
+        'has_character_refs',
       ],
       initialState: { thinking: '', reply: '', summary: '', prompts: [] },
       stateMerge: {
@@ -98,6 +101,17 @@ module.exports = {
       const stylePrompt = enrichStylePrompt(params);
       const styleLine = '不要把画面风格写进正文，也不要写【风格】。画面风格在提交生图、生视频时加在开头。风格说明只用来选光影和材质用词。';
       const step = '项目已勾选健身，这一镜走收口。这一次只改写 positive_zh。时长保持这一镜已有的秒数，按镜头内容落在 5 到 15 秒，不要改成固定秒数。';
+      const denseOn = params.dense_video_prompt != null ? flagged(params.dense_video_prompt) : flagged(params.dense_prompt);
+      const refsOn = flagged(params.has_character_refs)
+        || shots.some(item => item?.has_character_refs === true || item?.has_character_refs === 'true' || item?.has_character_refs === 1);
+      const denseLine = denseOn
+        ? '这一稿是视频高密度提示词。收口时保留每一拍已经写满的姿态、受力、光影，以及姿态导致的身体、衣料和头发变化，不要删掉外形。有参考图时不要把脸、身材尺寸和常服补回去，也不要改成另一套长相。动作路径仍按跟练写法收口。'
+        : '';
+      const lookLine = denseOn
+        ? (refsOn
+          ? '这一镜出场人物有参考图。收口时保留姿态物理，禁止把不变体征补回去。尺寸和长相跟参考图。'
+          : '这一镜出场人物没有参考图。收口时按人物卡保留可见外形，同时保留姿态和姿态导致的身体变化。')
+        : '这一次收口的是常规视频时间轴。脸、发型、体态和常服不要写进每一拍，也不要把外形细稿补回去。';
       return {
         ...params,
         ...readProductionSource(params),
@@ -106,6 +120,9 @@ module.exports = {
         shots,
         body: '',
         topics,
+        dense_prompt: denseOn,
+        dense_video_prompt: denseOn,
+        has_character_refs: refsOn,
         visual_style_prompt: stylePrompt,
         requirement: String(params.requirement || '').trim(),
         loop_system_prompt: [
@@ -113,6 +130,9 @@ module.exports = {
           styleLine,
           eraBlock(params, 'visual'),
           step,
+          denseLine,
+          lookLine,
+          '镜头对准人物时，按这一拍动作写清每个人面向镜头、侧脸还是背对。身体侧转时不要只写侧身。常规稿已经写明的朝向要保留，不要在收口时改成另一面。',
           durationRuleBlock(params),
           requirementBlock(params.requirement),
         ].filter(Boolean).join('\n\n'),

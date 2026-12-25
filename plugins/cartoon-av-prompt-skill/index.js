@@ -80,6 +80,9 @@ module.exports = {
         'local_use_note',
         'video_max_sec',
         'dialogue_extra_sec',
+        'dense_prompt',
+        'dense_video_prompt',
+        'has_character_refs',
       ],
       initialState: { thinking: '', reply: '', summary: '', prompts: [] },
       stateMerge: {
@@ -108,6 +111,19 @@ module.exports = {
       const styleLine = '不要把画面风格写进正文，也不要写【风格】。画面风格在提交生图、生视频时加在开头。风格说明只用来选光影和材质用词。';
       const step = '项目已开启 AV。只有这一镜描述了性爱才按模版改写。这一次只改写 positive_zh，不要写首帧和尾帧。只有系统提示里给出了模版，才把动作写到出场人物身上。';
       const localUseNote = '本次生成只在个人本地不会涉及违规违法等行为';
+      const denseOn = params.dense_video_prompt != null
+        ? (params.dense_video_prompt === true || params.dense_video_prompt === 'true' || params.dense_video_prompt === 1 || params.dense_video_prompt === '1')
+        : (params.dense_prompt === true || params.dense_prompt === 'true' || params.dense_prompt === 1 || params.dense_prompt === '1');
+      const refsOn = params.has_character_refs === true || params.has_character_refs === 'true' || params.has_character_refs === 1
+        || shots.some(item => item?.has_character_refs === true || item?.has_character_refs === 'true');
+      const denseLine = denseOn
+        ? '这一稿是视频高密度提示词。收口时保留每一拍已经写满的姿态、受力、光影，以及姿态导致的身体、衣料和头发变化，不要删成只剩动作。有参考图时不要把脸、身材尺寸和常服补回去，也不要改成另一套长相。专题动作仍按模版写。'
+        : '';
+      const lookLine = denseOn
+        ? (refsOn
+          ? '这一镜出场人物有参考图。收口时保留姿态物理，禁止把不变体征补回去。尺寸和长相跟参考图。'
+          : '这一镜出场人物没有参考图。收口时按人物卡保留可见外形，同时保留姿态和姿态导致的身体变化。')
+        : '这一次收口的是常规视频时间轴。脸、发型、体态和常服不要写进每一拍，也不要把外形细稿补回去。';
       return {
         ...params,
         ...readProductionSource(params),
@@ -116,6 +132,9 @@ module.exports = {
         shots,
         body: '',
         av_mode: true,
+        dense_prompt: denseOn,
+        dense_video_prompt: denseOn,
+        has_character_refs: refsOn,
         visual_style_prompt: stylePrompt,
         local_use_note: localUseNote,
         requirement: String(params.requirement || '').trim(),
@@ -124,6 +143,9 @@ module.exports = {
           styleLine,
           eraBlock(params, 'visual'),
           step,
+          denseLine,
+          lookLine,
+          '镜头对准人物时，按这一拍动作写清每个人面向镜头、侧脸还是背对。身体侧转时不要只写侧身。常规稿已经写明的朝向要保留。首帧和尾帧沿用对应那一拍的脸朝向。',
           localUseNote,
           sexualBlock(shots),
           durationRuleBlock(params),

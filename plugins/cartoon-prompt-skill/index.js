@@ -7,23 +7,35 @@ const { buildPromptSystemPrompt, detectXianxia, requirementBlock, durationRuleBl
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { actionBlock, sexualAct, sexualBlock } = require('../_shared/actionLibrary');
 const { parsePromptStep } = require('./lib/parseStep');
+const { frameFreezeLine, facingLine } = require('./lib/frameFreeze');
 
 function loadBasePrompt() {
   const filePath = path.join(__dirname, 'templates', 'loop-system.md');
   return fs.readFileSync(filePath, 'utf8').trim();
 }
 
+function lookLockLine(params, shots, part) {
+  const on = params.has_character_refs === true || params.has_character_refs === 'true' || params.has_character_refs === 1
+    || (Array.isArray(shots) && shots.some(item => item?.has_character_refs === true || item?.has_character_refs === 'true'));
+  if (part !== 'frame_start' && part !== 'frame_end') {
+    return '这一次写的是常规视频时间轴。脸、发型、体态和常服不要写进每一拍。';
+  }
+  return on
+    ? 'has_character_refs 为真。这一镜出场人物有参考图。禁止重写不变体征。写姿态和姿态导致的身体、衣料、头发变化。尺寸和长相跟参考图。'
+    : 'has_character_refs 为假。这一镜出场人物没有参考图。按人物卡和 asset_facts 写这一帧看得见的外形，同时写姿态和姿态导致的身体、衣料、头发变化。';
+}
+
 function partContract(part) {
   if (part === 'frame_start') {
     return {
       hint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"frame_start_zh":""}],"reply":"","summary":""}',
-      line: '这一次只写 frame_start_zh。它是首帧静帧，对齐 shot.positive_zh 的 0.0 秒。不要改视频提示词，不要写尾帧。',
+      line: '这一次只写 frame_start_zh。它是首帧静帧，定格 shot.positive_zh 的 0.0 秒起幅。景别、机位距离、框入范围、姿态、表情和脸朝向都跟这一拍走。写这一帧看得见的姿态、表情、光影，以及姿态导致的身体变化。镜头对准人物时写明面向镜头、侧脸或背对。有参考图时不要重写脸、身材尺寸和常服。没有参考图时按人物卡写可见外形。不要改视频提示词，不要写尾帧，不要写成设定图排版。',
     };
   }
   if (part === 'frame_end') {
     return {
       hint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"frame_end_zh":""}],"reply":"","summary":""}',
-      line: '这一次只写 frame_end_zh。它是尾帧静帧，对齐 shot.positive_zh 最后一拍的落点。不要改视频提示词，不要写首帧。',
+      line: '这一次只写 frame_end_zh。它是尾帧静帧，定格 shot.positive_zh 最后一拍的落点。景别、机位距离、框入范围、姿态、表情和脸朝向都跟这一拍走。写这一帧看得见的姿态、表情、光影，以及姿态导致的身体变化。镜头对准人物时写明面向镜头、侧脸或背对。有参考图时不要重写脸、身材尺寸和常服。没有参考图时按人物卡写可见外形。不要改视频提示词，不要写首帧，不要写成设定图排版。',
     };
   }
   if (part === 'negative') {
@@ -34,7 +46,7 @@ function partContract(part) {
   }
   return {
     hint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"positive_zh":"","negative_zh":"","production_note":""}],"reply":"","summary":""}',
-    line: '这一次只写 positive_zh、negative_zh、production_note。不要写首帧和尾帧，那两项会在视频提示词完成后再单独写。',
+    line: '这一次只写 positive_zh、negative_zh、production_note。镜头对准人物时，按这一拍动作写清每个人面向镜头、侧脸还是背对。身体侧转时不要只写侧身。不要写首帧和尾帧，那两项会在视频提示词完成后再单独写。',
   };
 }
 
@@ -83,6 +95,7 @@ module.exports = {
         'is_xianxia',
         'content_type',
         'asset_facts',
+        'has_character_refs',
         'local_use_note',
         'video_max_sec',
         'dialogue_extra_sec',
@@ -132,6 +145,8 @@ module.exports = {
         genre: routeInput.genre,
         genre_subcategory: routeInput.genre_subcategory,
         is_xianxia: isXianxia,
+        has_character_refs: params.has_character_refs === true || params.has_character_refs === 'true' || params.has_character_refs === 1
+          || shots.some(item => item?.has_character_refs === true || item?.has_character_refs === 'true'),
         local_use_note: localUseNote,
         loop_json_schema_hint: contract.hint,
         requirement: String(params.requirement || '').trim(),
@@ -139,12 +154,18 @@ module.exports = {
           buildPromptSystemPrompt(loadBasePrompt(), { ...routeInput, is_xianxia: isXianxia }),
           avOn && sexualAct(shots) ? sexualBlock(shots) : actionBlock(shots),
           contract.line,
+          lookLockLine(params, shots, part === 'frame_start' || part === 'frame_end' || part === 'negative' ? part : 'positive'),
+          facingLine(part === 'frame_start' || part === 'frame_end' || part === 'negative' ? part : 'positive'),
+          frameFreezeLine(shots, part === 'frame_start' || part === 'frame_end' || part === 'negative' ? part : 'positive'),
           '只依据 shot.source_excerpt、description、dialogue 和 shot.requirement 写这一镜。source_excerpt 是这一镜对应的原文段，别的镜头可能共用同一段。没有这一段时不要回读整章。shot.requirement 有内容时，画面必须参考这段要求提示。',
           shots.some(item => item?.scene_sheet)
-            ? 'shot.scene_sheet 是同一场已经写好的场记。视频、首帧、尾帧的【场记】与它逐字相同，不要改房间、光源和明暗。'
+            ? 'shot.scene_sheet 是同一场已经写好的场记。视频、首帧、尾帧的【场记】与它逐字相同，不要改房间、光源和明暗。场记里的轴线侧不决定这一帧或这一拍的景别。'
             : '这一镜没有 scene_sheet，说明本场还没有可共用的场记。按 scene_heading 或 scene_label 和这一镜原文写第一份，不写人物姿态。',
           shots.some(item => item?.prev_shot)
             ? 'shot.prev_shot 是上一镜已经拍过的剧情和提示词，只用来从结束姿态接上。不要把上一镜的情节再开一遍，也不要跳过这一镜原文里还没拍的句子。'
+            : '',
+          String(params.repair_note || '').trim()
+            ? `上一稿被退回：\n${String(params.repair_note).trim()}`
             : '',
           localUseNote,
           durationRuleBlock(params),

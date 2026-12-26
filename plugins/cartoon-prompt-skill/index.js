@@ -18,7 +18,7 @@ function lookLockLine(params, shots, part) {
   const on = params.has_character_refs === true || params.has_character_refs === 'true' || params.has_character_refs === 1
     || (Array.isArray(shots) && shots.some(item => item?.has_character_refs === true || item?.has_character_refs === 'true'));
   if (part !== 'frame_start' && part !== 'frame_end') {
-    return '这一次写的是常规视频时间轴。脸、发型、体态和常服不要写进每一拍。';
+    return '这一次写的是常规视频时间轴。脸、发型、体态和常服不要写进每一拍。外貌锁交给首尾帧，参考图只补没露出的部分。';
   }
   return on
     ? 'has_character_refs 为真。这一镜出场人物有参考图。禁止重写不变体征。写姿态和姿态导致的身体、衣料、头发变化。尺寸和长相跟参考图。'

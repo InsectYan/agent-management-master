@@ -1,5 +1,7 @@
 'use strict';
 
+const { sceneStartIssues } = require('../../_shared/storyCoverage');
+
 const TITLE_RE = /^(内|外)(?:景)?·[^·/／、,，]{1,24}·(晨|日|昏|夜)$/;
 const ENV_RE = /室内|室外|屋内|屋外|房间|卧室|客厅|大厅|厨房|浴室|浴池|院子|庭院|山林|森林|街道|巷|宫殿|大殿|洞府|客栈|船上|车内|野外|沙漠|海边|湖|河|山|城|村|店|馆|府|楼|阁|亭|园|池|林|桥|殿|宫|营帐|帐篷|洞穴|地牢|牢房|教室|办公室|医院|酒店|宾馆|餐厅|酒吧|舞台|广场|公园|校园|宿舍|车厢|机舱|甲板|码头|港口|机场|车站|郊外|田野|草地|雪地/;
 const MARK_RE = /【\s*场景\s*[0-9０-９一二三四五六七八九十百千]+\s*[：:][^】]{0,30}】/g;
@@ -173,6 +175,7 @@ function collectIssues(script, body, _minScenes, options = {}) {
   if (omissions.some(item => textOf(item?.reason))) {
     issues.push('不能把情节写进 omissions 删掉。重复的段落也要留在某一场，不能因为已经演过就整场不写');
   }
+  if (options.coverStory) issues.push(...sceneStartIssues(data, body));
   return issues;
 }
 

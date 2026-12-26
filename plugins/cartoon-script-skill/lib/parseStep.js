@@ -154,7 +154,7 @@ function parseScriptStep(rawText, ctx = {}) {
     omissions: normalizeOmissions(data.omissions != null ? data.omissions : parsed.omissions),
   };
   const avMode = input.av_mode === true || input.av_mode === 1 || input.av_mode === '1' || input.av_mode === 'true';
-  const settled = settleScript(draft, input.body, 0, { requireWardrobe: avMode });
+  const settled = settleScript(draft, input.body, 0, { requireWardrobe: avMode, coverStory: true });
   const issues = settled.issues.slice();
   if (avMode) {
     const summaries = (settled.script.scenes || []).map(scene => String(scene?.summary || '')).join('\n');

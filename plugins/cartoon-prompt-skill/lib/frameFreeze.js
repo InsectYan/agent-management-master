@@ -57,9 +57,32 @@ function freezeBeat(positive, side) {
   return side === 'end' ? beats[beats.length - 1] : beats[0];
 }
 
+function sizeRank(size) {
+  const text = String(size || '');
+  if ([ '全景', '远景', '极远景' ].includes(text)) return 3;
+  if ([ '中近景', '中景', '中全景' ].includes(text)) return 2;
+  if ([ '近景', '特写', '大特写', '极特写', '极近特写' ].includes(text)) return 1;
+  return 0;
+}
+
+function sizeByMove(sizes, side, text) {
+  if (!Array.isArray(sizes) || sizes.length < 2) return '';
+  const source = String(text || '');
+  const push = /推/.test(source);
+  const pull = /拉/.test(source);
+  if (!push && !pull) return '';
+  const wantFar = side === 'end' ? pull && !push : push;
+  return sizes.reduce((best, size) => {
+    const better = wantFar ? sizeRank(size) > sizeRank(best) : sizeRank(size) < sizeRank(best);
+    return better ? size : best;
+  });
+}
+
 function freezeSize(beat, side) {
   const sizes = sizesIn(beat?.text);
   if (!sizes.length) return '';
+  const moved = sizeByMove(sizes, side, beat.text);
+  if (moved) return moved;
   if (side !== 'end') return sizes[0];
   const hold = String(beat.text || '').split(/[。；\n]/).filter(line => /定格|结束姿态|收尾|落点/.test(line));
   const held = hold.flatMap(line => sizesIn(line));

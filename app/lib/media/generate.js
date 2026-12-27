@@ -6,6 +6,7 @@
 'use strict';
 
 const { resolveMedia } = require('./resolveMedia');
+const { generateImage: generateBailianImage, submitVideo, readVideoTask, waitVideo } = require('./bailian');
 
 function fail(status, code, message) {
   const err = new Error(message);
@@ -139,6 +140,27 @@ async function generateMedia(input) {
     payload = await generateOpenAiImage(runtime, prompt, input.size);
   } else if (kind === 'image' && runtime.provider === 'zhipu') {
     payload = await generateZhipuImage(runtime, prompt, input.size);
+  } else if (kind === 'image' && runtime.provider === 'bailian') {
+    payload = await generateBailianImage(runtime, prompt, input.size);
+  } else if (kind === 'video' && runtime.provider === 'bailian') {
+    const videoOpts = {
+      durationSec: input.durationSec,
+      imageDataUri: input.imageDataUri,
+    };
+    if (input.wait === false) {
+      const submitted = await submitVideo(runtime, prompt, videoOpts);
+      return {
+        kind,
+        pending: !submitted.done,
+        task_id: submitted.taskId || '',
+        url: submitted.url || '',
+        media_profile_id: runtime.profileIdUsed,
+        media_label: runtime.label,
+        media_source: runtime.source,
+        model: runtime.model,
+      };
+    }
+    payload = await waitVideo(runtime, prompt, videoOpts);
   } else {
     throw fail(501, 'MEDIA_GENERATE_UNIMPLEMENTED', `提供商 ${runtime.provider} 的 ${kind} 生成尚未实现`);
   }
@@ -153,4 +175,26 @@ async function generateMedia(input) {
   };
 }
 
-module.exports = { generateMedia };
+async function readMediaTask(input) {
+  const runtime = resolveMedia({
+    requestProfileId: input.requestProfileId,
+    appSettings: input.appSettings,
+  });
+  if (runtime.provider !== 'bailian') {
+    throw fail(400, 'MEDIA_TASK_UNSUPPORTED', '当前多模态模型不支持任务查询');
+  }
+  if (!usableApiKey(runtime.apiKey)) {
+    throw fail(400, 'MEDIA_UNAVAILABLE', `多模态模型「${runtime.label}」不可用，请配置 ${runtime.apiKeyEnv}`);
+  }
+  const taskId = String(input.taskId || '').trim();
+  if (!taskId) throw fail(400, 'TASK_REQUIRED', '需要任务编号');
+  const row = await readVideoTask(runtime, taskId);
+  return {
+    ...row,
+    media_profile_id: runtime.profileIdUsed,
+    media_label: runtime.label,
+    model: runtime.model,
+  };
+}
+
+module.exports = { generateMedia, readMediaTask };

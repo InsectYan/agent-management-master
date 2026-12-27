@@ -21,4 +21,4 @@
 
 ## 出参
 
-`output.description`：一段中文生图描述。人物另有 `output.consistency_note`，先写【面部特写】，再写【三视图】。三视图是 16:9 设定图：左侧大幅面部特写，右侧正面、侧面、背面全身。
+`output.description`：一段中文生图描述。人物另有 `output.consistency_note`，先写【面部特写】，再写【三视图】。三视图是 16:9 设定图：左侧大幅面部特写，右侧正面、侧面、背面全身。场景另有 `output.consistency_note`（设定说明）、`output.grid_camera_note`（九宫格提示词）、`output.overhead_note`（俯视图说明）。

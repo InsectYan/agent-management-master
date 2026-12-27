@@ -14,6 +14,16 @@ function loadBasePrompt() {
   return fs.readFileSync(filePath, 'utf8').trim();
 }
 
+function loadAvPrompt() {
+  const filePath = path.join(__dirname, 'templates', 'av-loop.md');
+  return fs.readFileSync(filePath, 'utf8').trim();
+}
+
+function actionLibraryBlock(avOn, shots) {
+  if (!avOn) return '';
+  return sexualAct(shots) ? sexualBlock(shots) : actionBlock(shots);
+}
+
 function lookLockLine(params, shots, part) {
   const on = params.has_character_refs === true || params.has_character_refs === 'true' || params.has_character_refs === 1
     || (Array.isArray(shots) && shots.some(item => item?.has_character_refs === true || item?.has_character_refs === 'true'));
@@ -152,7 +162,8 @@ module.exports = {
         requirement: String(params.requirement || '').trim(),
         loop_system_prompt: [
           buildPromptSystemPrompt(loadBasePrompt(), { ...routeInput, is_xianxia: isXianxia }),
-          avOn && sexualAct(shots) ? sexualBlock(shots) : actionBlock(shots),
+          avOn ? loadAvPrompt() : '',
+          actionLibraryBlock(avOn, shots),
           contract.line,
           lookLockLine(params, shots, part === 'frame_start' || part === 'frame_end' || part === 'negative' ? part : 'positive'),
           facingLine(part === 'frame_start' || part === 'frame_end' || part === 'negative' ? part : 'positive'),

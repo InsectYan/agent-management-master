@@ -13,7 +13,7 @@
  * @property {string} provider
  * @property {string} model
  * @property {string} baseUrl
- * @property {'OPENAI_API_KEY'|'ZHIPU_API_KEY'|'DEEPSEEK_API_KEY'|'ARK_API_KEY'|'TELEAI_API_KEY'} [apiKeyEnv]
+ * @property {'OPENAI_API_KEY'|'ZHIPU_API_KEY'|'DEEPSEEK_API_KEY'|'ARK_API_KEY'|'TELEAI_API_KEY'|'BAILIAN_API_KEY'} [apiKeyEnv]
  * @property {boolean} [localOllama]
  * @property {string} [modelEnv]
  * @property {'responses'} [apiStyle]
@@ -21,6 +21,37 @@
  * @property {boolean} [disableThinking]
  * @property {number} [defaultMaxTokens]
  */
+
+const BAILIAN_CHAT_URL = 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1';
+
+/** 阿里云百炼 Token Plan 个人版文本模型。长输出留给剧本/提示词。 */
+const BAILIAN_LLMS = [
+  { id: 'auto', model: 'auto', label: '百炼 · auto（自动分流）', tokens: 8192 },
+  { id: 'qwen4-max', model: 'qwen4-max', label: '百炼 · qwen4-max（剧本/提示词）', tokens: 32768 },
+  { id: 'qwen3.8-max', model: 'qwen3.8-max', label: '百炼 · qwen3.8-max（剧本/提示词）', tokens: 32768 },
+  { id: 'qwen3.7-max', model: 'qwen3.7-max', label: '百炼 · qwen3.7-max（剧本）', tokens: 32768 },
+  { id: 'glm-5.4', model: 'glm-5.4', label: '百炼 · glm-5.4（剧本/提示词）', tokens: 32768 },
+  { id: 'deepseek-v4-pro', model: 'deepseek-v4-pro', label: '百炼 · deepseek-v4-pro（剧本/提示词）', tokens: 32768 },
+  { id: 'qwen3.7-plus', model: 'qwen3.7-plus', label: '百炼 · qwen3.7-plus（提示词）', tokens: 16384 },
+  { id: 'qwen4-35b-a3b', model: 'qwen4-35b-a3b', label: '百炼 · qwen4-35b-a3b（提示词）', tokens: 16384 },
+  { id: 'glm-5.3', model: 'glm-5.3', label: '百炼 · glm-5.3（剧本）', tokens: 16384 },
+  { id: 'glm-5.2', model: 'glm-5.2', label: '百炼 · glm-5.2（草稿）', tokens: 16384 },
+  { id: 'qwen3.8-flash', model: 'qwen3.8-flash', label: '百炼 · qwen3.8-flash（快写）', tokens: 16384 },
+  { id: 'qwen3.6-flash', model: 'qwen3.6-flash', label: '百炼 · qwen3.6-flash（快写）', tokens: 8192 },
+  { id: 'deepseek-v4.1-flash', model: 'deepseek-v4.1-flash', label: '百炼 · deepseek-v4.1-flash（快写）', tokens: 16384 },
+  { id: 'deepseek-v4.1-flash-1214', model: 'deepseek-v4.1-flash-1214', label: '百炼 · deepseek-v4.1-flash-1214（快写）', tokens: 16384 },
+  { id: 'deepseek-v4.1-flash-1017', model: 'deepseek-v4.1-flash-1017', label: '百炼 · deepseek-v4.1-flash-1017（快写）', tokens: 16384 },
+  { id: 'deepseek-v4-pro-0813', model: 'deepseek-v4-pro-0813', label: '百炼 · deepseek-v4-pro-0813（剧本快照）', tokens: 32768 },
+  { id: 'deepseek-v4-flash-0731', model: 'deepseek-v4-flash-0731', label: '百炼 · deepseek-v4-flash-0731（快写）', tokens: 16384 },
+].map(item => ({
+  id: `bailian-${item.id}`,
+  label: item.label,
+  provider: 'bailian',
+  model: item.model,
+  baseUrl: BAILIAN_CHAT_URL,
+  apiKeyEnv: 'BAILIAN_API_KEY',
+  defaultMaxTokens: item.tokens,
+}));
 
 /** @type {ProfileDef[]} 静态 profile 目录 */
 const CATALOG = [
@@ -159,6 +190,7 @@ const CATALOG = [
     disableThinking: true,
     defaultMaxTokens: 8192,
   },
+  ...BAILIAN_LLMS,
 ];
 
 /**
@@ -225,6 +257,9 @@ function resolveBaseUrl(def) {
   }
   if (def.provider === 'teleai') {
     return (process.env.TELEAI_BASE_URL || def.baseUrl).trim();
+  }
+  if (def.provider === 'bailian') {
+    return (process.env.BAILIAN_BASE_URL || def.baseUrl).trim();
   }
   return def.baseUrl;
 }

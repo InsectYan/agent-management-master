@@ -7,7 +7,7 @@
 
 const Controller = require('egg').Controller;
 const { listMediaProfiles, getPlatformDefaultMediaProfileId } = require('../lib/media/catalog');
-const { generateMedia } = require('../lib/media/generate');
+const { generateMedia, readMediaTask } = require('../lib/media/generate');
 
 class MediaController extends Controller {
   /** GET /api/media/profiles */
@@ -30,6 +30,9 @@ class MediaController extends Controller {
         prompt: body.prompt,
         requestProfileId: body.media_profile,
         size: body.size,
+        durationSec: body.duration_sec,
+        imageDataUri: body.image_data_uri,
+        wait: body.wait !== false,
         appSettings: this.config.appSettings,
       });
       this.ctx.body = result;
@@ -38,6 +41,23 @@ class MediaController extends Controller {
       this.ctx.body = {
         error: err.message || '生成失败',
         code: err.code || 'MEDIA_GENERATE_FAILED',
+      };
+    }
+  }
+
+  /** GET /api/media/tasks/:id */
+  async task() {
+    try {
+      this.ctx.body = await readMediaTask({
+        taskId: this.ctx.params.id,
+        requestProfileId: this.ctx.query.media_profile,
+        appSettings: this.config.appSettings,
+      });
+    } catch (err) {
+      this.ctx.status = err.status || 500;
+      this.ctx.body = {
+        error: err.message || '查询失败',
+        code: err.code || 'MEDIA_TASK_FAILED',
       };
     }
   }

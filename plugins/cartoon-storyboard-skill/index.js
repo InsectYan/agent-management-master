@@ -7,6 +7,7 @@ const { buildStoryboardSystemPrompt, detectXianxia, eraBlock, durationRuleBlock 
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { parseStoryboardStep } = require('./lib/parseStep');
 const { sceneAvBlock } = require('../_shared/actionLibrary');
+const { contentTypeGuide } = require('../_shared/contentTypeGuide');
 
 function loadTemplate(name) {
   const filePath = path.join(__dirname, 'templates', name);
@@ -196,6 +197,7 @@ module.exports = {
         av_mode: avMode,
         loop_system_prompt: [
           loopSystemPrompt,
+          contentTypeGuide(params.content_type, 'storyboard'),
           avBlock,
           durationRuleBlock(params),
           String(params.repair_note || '').trim()

@@ -5,6 +5,7 @@ const path = require('path');
 const { readProductionSource } = require('../_shared/productionSource');
 const { parseScriptStep } = require('./lib/parseStep');
 const { scriptAvBlock } = require('../_shared/actionLibrary');
+const { contentTypeGuide } = require('../_shared/contentTypeGuide');
 
 module.exports = {
   name: 'cartoon-script-skill',
@@ -92,8 +93,10 @@ module.exports = {
       });
       const avMode = params.av_mode === true || params.av_mode === 'true' || params.av_mode === 1;
       next.av_mode = avMode;
+      next.content_type = String(params.content_type || '').trim();
       next.loop_system_prompt = [
         fs.readFileSync(path.join(__dirname, 'templates', 'loop-system.md'), 'utf8').trim(),
+        contentTypeGuide(params.content_type, 'script'),
         scriptAvBlock({
           av_mode: avMode,
           body,

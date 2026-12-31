@@ -31,4 +31,4 @@
 
 ## 出参说明
 
-- `output.shots`：分镜数组，含 description、duration_sec（容量估计，动作 5—15，对白需要时总时长可到 20；空过渡不要拉满）、shot_sizes（主景别多选）、camera_moves（运镜多选）、dialogue
+- `output.shots`：分镜数组，含 description、duration_sec（容量估计，按动作和镜头状态取 2 秒到视频上限，对白需要时总时长可到上限加延时；空过渡不要拉满）、shot_sizes（主景别多选）、camera_moves（运镜多选）、dialogue

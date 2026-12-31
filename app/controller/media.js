@@ -32,6 +32,7 @@ class MediaController extends Controller {
         size: body.size,
         durationSec: body.duration_sec,
         imageDataUri: body.image_data_uri,
+        imageDataUris: body.image_data_uris,
         wait: body.wait !== false,
         appSettings: this.config.appSettings,
       });

@@ -6,6 +6,8 @@
 
 'use strict';
 
+const { Agent } = require('undici');
+
 function fail(status, code, message) {
   const err = new Error(message);
   err.status = status;
@@ -27,9 +29,22 @@ function dashSize(size, fallback = '1024*1024') {
   return raw.replace(/[xX×]/g, '*');
 }
 
+function fetchCauseText(err) {
+  const cause = err?.cause;
+  const code = String(cause?.code || err?.code || '');
+  const extra = cause?.message && cause.message !== err?.message ? String(cause.message) : '';
+  return [ err?.message || 'fetch failed', code, extra ].filter(Boolean).join(' ');
+}
+
 async function requestJson(url, { apiKey, method = 'POST', body, headers, timeoutMs }) {
+  const wait = Number(timeoutMs) > 0 ? Number(timeoutMs) : 120000;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs || 120000);
+  const timer = setTimeout(() => controller.abort(), wait);
+  const dispatcher = new Agent({
+    headersTimeout: wait + 30000,
+    bodyTimeout: wait + 30000,
+    connectTimeout: 20000,
+  });
   try {
     const res = await fetch(url, {
       method,
@@ -40,6 +55,7 @@ async function requestJson(url, { apiKey, method = 'POST', body, headers, timeou
       },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
+      dispatcher,
     });
     const text = await res.text();
     let data = null;
@@ -56,9 +72,10 @@ async function requestJson(url, { apiKey, method = 'POST', body, headers, timeou
   } catch (err) {
     if (err.code) throw err;
     if (err.name === 'AbortError') throw fail(504, 'MEDIA_TIMEOUT', '百炼请求超时');
-    throw fail(502, 'MEDIA_PROVIDER_ERROR', err.message || '百炼请求失败');
+    throw fail(502, 'MEDIA_PROVIDER_ERROR', `百炼请求失败：${fetchCauseText(err)}`);
   } finally {
     clearTimeout(timer);
+    await dispatcher.close().catch(() => {});
   }
 }
 
@@ -93,14 +110,57 @@ function taskStatusOf(data) {
   return String(data?.output?.task_status || data?.task_status || '').toUpperCase();
 }
 
-async function generateImage(runtime, prompt, size) {
+function chinaTimeMs(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return 0;
+  const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+  const withZone = /Z$|[+-]\d{2}:\d{2}$/.test(normalized) ? normalized : `${normalized}+08:00`;
+  const time = Date.parse(withZone);
+  return Number.isFinite(time) ? time : 0;
+}
+
+function taskClock(data) {
+  const submit = chinaTimeMs(data?.output?.submit_time);
+  const scheduled = chinaTimeMs(data?.output?.scheduled_time);
+  const ended = chinaTimeMs(data?.output?.end_time);
+  const started = scheduled || submit;
+  const elapsed = ended && started
+    ? Math.max(0, ended - started)
+    : (started ? Math.max(0, Date.now() - started) : 0);
+  return {
+    task_status: taskStatusOf(data),
+    submit_time: String(data?.output?.submit_time || ''),
+    scheduled_time: String(data?.output?.scheduled_time || ''),
+    end_time: String(data?.output?.end_time || ''),
+    started_at: started || 0,
+    elapsed_ms: elapsed,
+  };
+}
+
+function imageRefCap(model) {
+  const name = String(model || '');
+  if (/qwen-image-3/i.test(name)) return 3;
+  if (/wan2\.7-image/i.test(name)) return 9;
+  return 3;
+}
+
+function imageContent(prompt, images, model) {
+  const cap = imageRefCap(model);
+  const refs = (Array.isArray(images) ? images : [ images ])
+    .map(item => String(item || '').trim())
+    .filter(Boolean)
+    .slice(0, cap);
+  return [ ...refs.map(image => ({ image })), { text: prompt } ];
+}
+
+async function generateImage(runtime, prompt, size, images) {
   const data = await requestJson(`${apiRoot(runtime)}/services/aigc/multimodal-generation/generation`, {
     apiKey: runtime.apiKey,
     body: {
       model: runtime.model,
       input: {
         messages: [
-          { role: 'user', content: [ { text: prompt } ] },
+          { role: 'user', content: imageContent(prompt, images, runtime.model) },
         ],
       },
       parameters: { size: dashSize(size, runtime.defaultSize || '1024*1024') },
@@ -174,17 +234,22 @@ async function readVideoTask(runtime, taskId) {
     method: 'GET',
     timeoutMs: 30000,
   });
-  const status = taskStatusOf(data);
+  const clock = taskClock(data);
+  const status = clock.task_status;
   const url = videoUrlOf(data);
   if (status === 'SUCCEEDED' || status === 'SUCCESS') {
     if (!url) throw fail(502, 'MEDIA_EMPTY', '百炼视频完成但没有地址');
-    return { status: 'success', url };
+    return { ...clock, status: 'success', phase: 'saving', url };
   }
   if (status === 'FAILED' || status === 'CANCELED' || status === 'CANCELLED' || status === 'UNKNOWN') {
     const message = data?.output?.message || data?.message || '百炼视频失败';
-    return { status: 'failed', error: String(message) };
+    return { ...clock, status: 'failed', phase: 'error', error: String(message) };
   }
-  return { status: 'running' };
+  return {
+    ...clock,
+    status: 'running',
+    phase: status === 'PENDING' ? 'queued' : 'running',
+  };
 }
 
 async function waitVideo(runtime, prompt, options = {}) {

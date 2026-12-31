@@ -8,6 +8,7 @@ const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { actionBlock, sexualAct, sexualBlock } = require('../_shared/actionLibrary');
 const { parsePromptStep } = require('../cartoon-prompt-skill/lib/parseStep');
 const { frameFreezeLine, facingLine } = require('../cartoon-prompt-skill/lib/frameFreeze');
+const { contentTypeGuide } = require('../_shared/contentTypeGuide');
 
 function loadBasePrompt() {
   const filePath = path.join(__dirname, 'templates', 'loop-system.md');
@@ -36,13 +37,13 @@ function partContract(part) {
   if (part === 'frame_start') {
     return {
       hint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"frame_start_zh":""}],"reply":"","summary":""}',
-      line: '这一次只写 frame_start_zh。它是首帧静帧，定格 shot.positive_zh 的 0.0 秒起幅。景别、机位距离、框入范围、姿态、表情和脸朝向都跟这一拍走。写满这一帧看得见的姿态、表情、光影，以及姿态导致的身体、衣料和头发变化。镜头对准人物时写明面向镜头、侧脸或背对。有参考图时不要重写脸、身材尺寸和常服。没有参考图时按人物卡写可见外形。不要改视频提示词，不要写尾帧，不要写成设定图排版。',
+      line: '这一次只写 frame_start_zh。它是首帧静帧，定格 shot.positive_zh 的 0.0 秒起幅。景别、机位距离、框入范围、姿态、表情和脸朝向都跟这一拍走。写满这一帧看得见的姿态、表情、光影，以及姿态导致的身体、衣料和头发变化。人数、左右位置、道具件数、植物盆数、花朵朵数写成具体数量，并与这一拍一致。镜头对准人物时写明面向镜头、侧脸或背对。有参考图时不要重写脸型、身材尺寸和常服。表情和视线按这一拍写。没有参考图时按人物卡写可见外形。不要改视频提示词，不要写尾帧，不要写成设定图排版。',
     };
   }
   if (part === 'frame_end') {
     return {
       hint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"frame_end_zh":""}],"reply":"","summary":""}',
-      line: '这一次只写 frame_end_zh。它是尾帧静帧，定格 shot.positive_zh 最后一拍的落点。景别、机位距离、框入范围、姿态、表情和脸朝向都跟这一拍走。写满这一帧看得见的姿态、表情、光影，以及姿态导致的身体、衣料和头发变化。镜头对准人物时写明面向镜头、侧脸或背对。有参考图时不要重写脸、身材尺寸和常服。没有参考图时按人物卡写可见外形。不要改视频提示词，不要写首帧，不要写成设定图排版。',
+      line: '这一次只写 frame_end_zh。它是尾帧静帧，定格 shot.positive_zh 最后一拍的落点。景别、机位距离、框入范围、姿态、表情和脸朝向都跟这一拍走。写满这一帧看得见的姿态、表情、光影，以及姿态导致的身体、衣料和头发变化。人数、左右位置、道具件数、植物盆数、花朵朵数写成具体数量，并与这一拍一致，不要改成和首帧不同的数量。镜头对准人物时写明面向镜头、侧脸或背对。有参考图时不要重写脸型、身材尺寸和常服。表情和视线按这一拍写。没有参考图时按人物卡写可见外形。不要改视频提示词，不要写首帧，不要写成设定图排版。',
     };
   }
   if (part === 'negative') {
@@ -53,7 +54,7 @@ function partContract(part) {
   }
   return {
     hint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"positive_zh":"","negative_zh":"","production_note":""}],"reply":"","summary":""}',
-    line: '这一次只写 positive_zh、negative_zh、production_note。视频时间轴写满每一拍的姿态、受力、光影，以及姿态导致的身体、衣料和头发变化。镜头对准人物时，按这一拍动作写清每个人面向镜头、侧脸还是背对。身体侧转时不要只写侧身。有参考图时不要重写脸、身材尺寸和常服，大小和长相跟图。没有参考图时按人物卡写可见外形。不要写首帧和尾帧，那两项会在视频提示词完成后再单独写。',
+    line: '这一次只写 positive_zh、negative_zh、production_note。视频时间轴写满每一拍的姿态、受力、光影，以及姿态导致的身体、衣料和头发变化。镜头对准人物时，按这一拍动作写清每个人面向镜头、侧脸还是背对。身体侧转时不要只写侧身。有参考图时不要重写脸型、身材尺寸和常服，大小和长相跟图。表情和视线按这一拍写。没有参考图时按人物卡写可见外形。不要写首帧和尾帧，那两项会在视频提示词完成后再单独写。',
   };
 }
 
@@ -176,6 +177,7 @@ module.exports = {
             ? `上一稿被退回：\n${String(params.repair_note).trim()}`
             : '',
           localUseNote,
+          contentTypeGuide(params.content_type, 'prompt'),
           durationRuleBlock(params),
           requirementBlock(params.requirement),
         ].filter(Boolean).join('\n\n'),

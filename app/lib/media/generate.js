@@ -141,7 +141,7 @@ async function generateMedia(input) {
   } else if (kind === 'image' && runtime.provider === 'zhipu') {
     payload = await generateZhipuImage(runtime, prompt, input.size);
   } else if (kind === 'image' && runtime.provider === 'bailian') {
-    payload = await generateBailianImage(runtime, prompt, input.size);
+    payload = await generateBailianImage(runtime, prompt, input.size, input.imageDataUris || input.imageDataUri);
   } else if (kind === 'video' && runtime.provider === 'bailian') {
     const videoOpts = {
       durationSec: input.durationSec,

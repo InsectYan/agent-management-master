@@ -80,10 +80,10 @@ module.exports = appInfo => {
     domainWhiteList: [ 'localhost', '127.0.0.1', '.local' ],
   };
 
-  /** 出图响应可能含 b64，需大于默认 1mb */
+  /** 出图请求会带多张参考图 Base64，响应也可能含 b64 */
   config.bodyParser = {
-    jsonLimit: '16mb',
-    formLimit: '16mb',
+    jsonLimit: '64mb',
+    formLimit: '64mb',
   };
 
   /** 主 Agent 平台业务配置（集中入口，业务代码读 config.appSettings） */

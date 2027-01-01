@@ -1,7 +1,7 @@
 'use strict';
 
 const { parseDescStep } = require('./lib/parseStep');
-const { packStyles } = require('../_shared/styleLibrary');
+const { packStyles, scrubCharacterNotes } = require('../_shared/styleLibrary');
 
 module.exports = {
   name: 'cartoon-asset-desc-skill',
@@ -66,12 +66,14 @@ module.exports = {
       const styleIds = Array.isArray(params.style_ids) ? params.style_ids : [ params.visual_style ];
       const packed = packStyles(kind, styleIds);
       const topic = kind === 'scene' ? '场景描述' : (kind === 'prop' ? '道具描述' : '人物描述');
+      const rawNotes = String(params.notes || '');
+      const notes = (kind === 'character' ? scrubCharacterNotes(rawNotes) : rawNotes).slice(0, 12000);
       return {
         action: 'draft',
         topic: `${topic} ${name}`,
         kind,
         name,
-        notes: String(params.notes || '').slice(0, 12000),
+        notes,
         costume_note: String(params.costume_note || '').slice(0, 2000),
         visual_style: String(params.visual_style || '').slice(0, 80),
         visual_style_label: String(params.visual_style_label || '').slice(0, 80),

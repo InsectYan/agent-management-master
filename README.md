@@ -112,6 +112,7 @@ docs/schemes/      # 各方案说明文档
 | **cartoon-asset-skill** | 建议绑定已有资产 | cartoon-sub |
 | **cartoon-voice-skill** | 配音时间轴建议，不返回音频 | cartoon-sub |
 | **cartoon-review-skill** | 视频初审问题，不代替人工通过或驳回 | cartoon-sub |
+| **cartoon-debug-chat-skill** | 调试窗按当前模型和尺寸改首帧、尾帧或视频提示词 | cartoon-sub |
 | **perf-bottleneck-skill** | 压测结果瓶颈分析 | testgen-sub（TS-09-LOAD） |
 | **note-skill** | Pi 记事对话（示例） | 通用演示 |
 | **weather-skill** | LangChain 天气（示例） | 通用演示 |

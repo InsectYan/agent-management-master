@@ -59,7 +59,8 @@
         "cartoon-asset-desc-skill",
         "cartoon-asset-profile-skill",
         "cartoon-voice-skill",
-        "cartoon-review-skill"
+        "cartoon-review-skill",
+        "cartoon-debug-chat-skill"
       ]
     }
   ]

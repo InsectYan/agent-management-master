@@ -38,10 +38,11 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 可借白色光尘、轮廓光把主体从背景里"抠"出来。
 
 **光影渲染**
-- 光源不可追溯，多处柔光同时眷顾主体（多灯位柔光箱感）。
-- 高光削平（不爆）、黑位抬起并带色相（阴影不死黑）、中间调高饱和。
-- 高调低对比：亮部大面积发白，阴影停在浅蓝灰，没有硬阴影、没有纯黑死块。
-- "白"来自轮廓光、过曝背景和白色光尘；整体浅景深。
+- 多处柔光同时照顾主体，接近多灯位柔光箱。主光正面略高，对侧弱补光，发丝和肩线有轮廓光。
+- 高光削平不爆，黑位抬起并带色相，阴影不死黑，中间调干净。
+- 高调低对比：亮部开阔，阴影停在浅蓝灰，没有硬阴影、没有纯黑死块。
+- 眼神光清楚。皮肤有极淡柔光，面料高光克制。背景受光均匀。
+- 设定图保持主体清楚，不要用浅景深虚掉全身或衣服结构。
 - 色彩按区域分开（冷暖分区），不整片泛黄或泛紫、不做旧。
 
 **提示词与 MJ 参数**
@@ -75,9 +76,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 场景色温统一，服务于人物情绪。
 
 **光影渲染**
-- 单一明确光源，明暗以清晰硬边分块（赛璐珞标志）。
-- 投影落在脸上/身上形状干净；高光为纯色块。
-- 整体通透、不追求体积厚重感。
+- 单一明确主光，方向清楚。补光很弱，暗部仍是一块干净色。轮廓光只在发丝和肩线用一条浅边。
+- 明暗以清晰硬边分块，这是赛璐珞标志。投影落在脸上和身上形状干净；高光为纯色块，不要写成写实皮肤高光。
+- 眼神光是一块清楚的高光点。背景受光均匀。整体通透，不追求体积厚重感。设定图仍要看清脸、衣服结构和鞋。
 
 **提示词与 MJ 参数**
 > standard Japanese anime style, cel shading, clean closed linework, typical anime facial features, crisp light-shadow separation, vivid colors, TV anime look, 2D flat, block hair highlights, simple blush
@@ -104,9 +105,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 远近景纵深大，常配史诗大全景。
 
 **光影渲染**
-- 戏剧性强光 + 法术自发光结合，体积光与粒子特效突出。
-- 高对比、高动态；暗部藏细节、亮部给神光。
-- 色彩浓郁，常用冷暖对撞（红与青）强化情绪。
+- 戏剧主光从侧前方打下，可带轮廓光。补光弱，保留面部体积。法术自发光可以另起一束色光，但设定图里不要盖住脸和衣服结构。
+- 高对比、高动态；暗部藏细节、亮部给神光。眼神光清楚。皮肤和衣料仍按国漫描边和色块受光。
+- 色彩浓郁，常用冷暖对撞（红与青）强化情绪。背景受光跟主光一致，设定图背景保持干净。
 
 **提示词与 MJ 参数**
 > Chinese animation film style, ink-wash meets 3D VFX, oriental fantasy elements, ornate flowing hanfu, dramatic spell effects, epic composition, volumetric glow and particle embers, rich color contrast
@@ -132,9 +133,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 背景明亮、空气感强，常用景深虚化托住人物。
 
 **光影渲染**
-- 高调柔光为主，逆光/侧逆光勾勒发丝与轮廓。
-- 色彩通透、对比适中，暗部偏蓝带空气感。
-- 整体"清爽干净、有呼吸感"。
+- 高调柔光作主光，正面略高。对侧弱补光。逆光或侧逆光勾勒发丝与轮廓。
+- 光比小，阴影浅而过渡干净。眼神光多层清楚。皮肤通透，发丝有边缘光，衣料高光克制。
+- 色彩通透、对比适中，暗部偏蓝带空气感。背景受光均匀。整体清爽干净、有呼吸感。设定图不要用浅景深虚掉全身。
 
 **提示词与 MJ 参数**
 > light novel cover illustration, beautiful refined character, soft bright lighting, large expressive gradient eyes, detailed hair strands with rim glow, translucent pastel colors, airy atmosphere, shallow depth of field
@@ -160,9 +161,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 柔光暖调，细节圆润，少尖锐几何。
 
 **光影渲染**
-- 柔和漫射光，几乎无硬阴影；整体明亮通透。
-- 高光点密集（眼神光、发丝、物件），营造水灵空气感。
-- 低对比、粉嫩色偏。
+- 柔和漫射主光，几乎无硬阴影。补光把暗部抬亮。发丝和肩线只有很浅的轮廓。
+- 高光点密集：眼神光、发丝、物件，营造水灵空气感。皮肤是平涂加浅腮红，不要写成写实毛孔。
+- 低对比、粉嫩色偏。背景受光均匀。设定图仍要看清衣服结构和鞋。
 
 **提示词与 MJ 参数**
 > moe anime style, big sparkling eyes with light reflections, chibi-leaning cute proportions, pastel macaron colors, soft blush, kawaii accessories, cozy daily-life scene, soft diffused light, airy and bright
@@ -188,9 +189,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 强透视（仰角、俯瞰、广角畸变）拉满压迫感。
 
 **光影渲染**
-- 高对比硬光、大色块投影；爆发时用强光/剪影/逆光。
-- 网点、速度线、集中线等漫画符号制造冲击。
-- 暗角与高光对比强化"燃"。
+- 高对比硬主光，大色块投影。补光弱。轮廓光或逆光把头发从背景分开。
+- 光比大，明暗交界清楚，五官仍可读。眼神光可以锐利。衣料阴影跟动作走，仍是少年漫色块。
+- 网点、速度线、集中线只在需要冲击时出现。设定图不要用暗角糊掉全身轮廓。
 
 **提示词与 MJ 参数**
 > shonen battle manga style, rough bold linework, extreme perspective, speed lines and impact frames, high-contrast hard shadows, dynamic action pose, intense facial expression, explosion dust, dramatic silhouette
@@ -216,8 +217,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 装饰性背景：飘花、羽毛、泡泡、网点、闪粉、花纹边框。
 
 **光影渲染**
-- 柔光、逆光、梦幻光晕；高光星芒点缀眼与发。
-- 低对比、粉彩通透，大量留白与网点渐变。
+- 柔光作主光，逆光或侧逆光勾发丝。补光很浅。梦幻光晕可以有，但不要虚掉五官。
+- 高光星芒点缀眼与发。睫毛和发丝边缘清楚。衣料是细线加浅渐变，不要写成写实布料高光。
+- 低对比、粉彩通透。设定图背景干净，留白不要吞掉全身轮廓。
 
 **提示词与 MJ 参数**
 > shoujo manga style, delicate thin linework, ornate large eyes with dense lashes and starlight highlights, flower and lace decorative background, pastel pink palette, dreamy soft glow, romantic and ethereal
@@ -243,9 +245,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 大量硬表面几何、铆钉、面板线、标识贴纸。
 
 **光影渲染**
-- 金属高光强烈、边缘光勾勒轮廓；镜面反射体现体积。
-- 激光/引擎尾焰/推进器自发光作亮点。
-- 工业硬朗光源，明暗利落。
+- 工业硬朗主光，方向清楚。补光弱，保留装甲体积。边缘光勾勒轮廓。
+- 金属高光强烈，镜面反射体现体积。布料驾驶服吸光，金属扣和装甲反光分开写。
+- 激光、引擎尾焰只在机体上作亮点。设定图画人物时，脸和驾驶服结构仍要清楚。背景受光干净。
 
 **提示词与 MJ 参数**
 > mecha anime style, hard-surface mechanical design, complex armor greebles, metallic finish, realistic-scale giant robot, hangar/battlefield, panel lines and decals, laser and thruster glow, rim light on metal, industrial aesthetic
@@ -272,9 +274,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 明亮通透的幻想世界美术。
 
 **光影渲染**
-- 魔法自发光 + 自然光混合；法术光带色相。
-- 色彩明亮饱和、奇幻粒子点缀。
-- 高光干净，整体"游戏宣传图"质感。
+- 自然主光方向清楚，魔法自发光可以另起一束带色相的光。补光弱。轮廓光把头发和斗篷从背景分开。
+- 眼神光清楚。皮肤按精致动漫受光，金属和宝石有干净高光。奇幻粒子点缀，不要盖住脸。
+- 色彩明亮饱和。高光干净，整体游戏宣传图质感。设定图背景干净，主体清楚。
 
 **提示词与 MJ 参数**
 > isekai fantasy illustration, refined western-fantasy characters, magic circles and runes, adventurer costumes and cloaks, elves with pointed ears, glowing eyes, bright saturated palette, game-art background, floating magic particles
@@ -300,9 +302,9 @@ Midjourney 默认算法美学被推到极致时的典型样态：高保真半写
 - 背景美术精致，光影与人物统一，景深自然。
 
 **光影渲染**
-- 柔和自然光，细腻色彩过渡（接近半写实）。
-- 真实环境反射落在皮肤与眼；高光克制。
-- 低对比、空气感、电影质感。
+- 柔和自然主光，方向清楚。补光弱，保留面部体积。发丝有细边缘光。
+- 真实环境反射落在皮肤与眼。高光克制。明暗过渡柔和，接近半写实，仍保持京阿尼描边和细发丝。
+- 低对比、空气感。设定图背景干净，不要用浅景深虚掉衣服和鞋。
 
 **提示词与 MJ 参数**
 > Kyoto Animation style, ultra-detailed character animation, fine individual hair strands, realistic eye reflections, soft delicate color transitions, subtle micro-expressions, realistic daily-life background, natural soft lighting, cinematic shallow depth
@@ -329,9 +331,9 @@ ufotable（《鬼灭之刃》系）：华丽摄影处理、浮世绘元素结合
 - 动态镜头（旋转、推进、广角畸变）。
 
 **光影渲染**
-- 高对比色彩 + 华丽自发光特效；粒子光效密集。
-- 摄影级调色（暗角、辉光、运动模糊）。
-- 明暗戏剧化、呼吸感节奏。
+- 戏剧主光加华丽自发光特效。补光弱。轮廓光和粒子光可以华丽，但设定图里不要盖住脸、衣服和鞋。
+- 高对比色彩。眼神光清楚。衣料和金属按特效光受光，暗部仍能看清结构。
+- 摄影级调色可以有辉光。设定图不要用运动模糊或暗角糊掉全身轮廓。
 
 **提示词与 MJ 参数**
 > ufotable anime style, ornate cinematography, ukiyo-e elements blended with 3D VFX, dense particle glow, elemental effects wrapping the body, high-contrast vivid colors, dynamic rotating camera, breathing energy aura, motion blur
@@ -358,9 +360,9 @@ ufotable（《鬼灭之刃》系）：华丽摄影处理、浮世绘元素结合
 - 背景可作 HUD/故障艺术点缀。
 
 **光影渲染**
-- 多层复合打光：环境霓虹 + 主体轮廓光 + 局部体积光。
-- 青/品红霓虹分区照亮，湿地倒影强化氛围。
-- 电影级、浅景深、高对比但保留二次元柔和轮廓。
+- 多层复合打光：主光方向清楚，环境霓虹作色光，主体有轮廓光，局部可有体积光。补光弱。
+- 青与品红分区照亮脸和衣服。半写实皮肤有细腻高光，发丝有霓虹染边，金属和灯带反光分开写。
+- 高对比但保留二次元柔和轮廓。设定图背景干净，不要用浅景深虚掉全身和衣服结构。
 
 **提示词与 MJ 参数**
 > cyberpunk blended with semi-realistic anime, 3D-rendered skin with anime proportions, refined features, glowing circuit tattoos, cybernetic limb anchor, LED-lined techwear, neon rain street, wet reflective ground, volumetric fog, multi-layer cinematic lighting, cyan and magenta rim light, shallow depth of field

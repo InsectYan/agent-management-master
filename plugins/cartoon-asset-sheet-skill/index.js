@@ -1,7 +1,7 @@
 'use strict';
 
 const { parseSheetStep } = require('./lib/parseStep');
-const { packStyles } = require('../_shared/styleLibrary');
+const { packStyles, scrubCharacterNotes } = require('../_shared/styleLibrary');
 
 module.exports = {
   name: 'cartoon-asset-sheet-skill',
@@ -59,8 +59,8 @@ module.exports = {
         topic: kind === 'scene' ? `场景设定图 ${name}` : `人物设定图 ${name}`,
         kind,
         name,
-        look: String(params.look || '').slice(0, 1500),
-        note: String(params.note || '').slice(0, 500),
+        look: (kind === 'character' ? scrubCharacterNotes(params.look) : String(params.look || '')).slice(0, 1500),
+        note: (kind === 'character' ? scrubCharacterNotes(params.note) : String(params.note || '')).slice(0, 500),
         visual_style_label: String(params.visual_style_label || '').slice(0, 80),
         visual_style_prompt: String(params.visual_style_prompt || '').slice(0, 2000),
         era_note: String(params.era_note || '').slice(0, 2000),

@@ -86,16 +86,18 @@ function resolveMaxTokens(llm, opts = {}) {
 }
 
 /**
- * 本地模型关闭 think / 推理链，把 token 留给正文 JSON。
+ * 本地模型默认关闭 think，把 token 留给正文 JSON。
+ * Skill 打开 enableThinking 时改为开启思考通道。
  * @param {import('./types').LlmRuntimeConfig|null|undefined} llm
  * @param {Record<string, unknown>} payload
+ * @param {{ enableThinking?: boolean }} [opts]
  * @returns {Record<string, unknown>}
  */
-function applyLocalChatOptions(llm, payload) {
+function applyLocalChatOptions(llm, payload, opts = {}) {
   if (!isLocalLlm(llm)) return payload;
   return {
     ...payload,
-    think: false,
+    think: Boolean(opts.enableThinking),
   };
 }
 

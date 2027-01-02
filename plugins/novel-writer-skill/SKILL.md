@@ -20,7 +20,7 @@
 | fill_style | 从 serious / power / sweet / suspense / comedy 里选一个 style_preset |
 | fill_plotlines | 剧情线数组：name / kind / status / summary |
 | fill_chapters | chapters[]（title / faction / outline_ref，不要 order） |
-| fill_chapter_body | 只写当前章 `body`，不带全书。本地模型收窄字数并关 think；云端模型按 word_target 放宽 |
+| fill_chapter_body | 只写当前章 `body`，不带全书。本地模型收窄字数；生成时打开思考模式。云端模型按 word_target 放宽 |
 | fill_script | 有正文时按章节整理；还没有正文时按大纲、人物、剧情线和风格写场次。只含场次、内外景、地点、人物、对白、动作 |
 | fill_intent_shots | 按已有剧本场次给出叙事分镜建议。只含顺序、意图、台词、情绪、人物、地点、来源场次 |
 | rewrite_field | 只改 target_fields 里的字段 |

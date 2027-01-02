@@ -100,21 +100,22 @@ function abortErrorMessage(signal, kind, timeoutMs, llm, base) {
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<{ text: string, usage?: Record<string, number>, raw: unknown }>}
  */
-function completionBody(llm, messages, temperature, maxTokens, stream) {
+function completionBody(llm, messages, temperature, maxTokens, stream, enableThinking) {
   const body = applyLocalChatOptions(llm, {
     model: llm.model,
     messages,
     temperature,
     max_tokens: maxTokens,
     stream: Boolean(stream),
-  });
+  }, { enableThinking });
   if (String(llm?.provider || '').toLowerCase() !== 'teleai') return body;
   const limit = Number(body.max_tokens);
   if (limit > 0) {
     body.max_completion_tokens = limit;
     delete body.max_tokens;
   }
-  if (llm.disableThinking) body.chat_template_kwargs = { enable_thinking: false };
+  if (enableThinking) body.chat_template_kwargs = { enable_thinking: true };
+  else if (llm.disableThinking) body.chat_template_kwargs = { enable_thinking: false };
   return body;
 }
 
@@ -123,6 +124,47 @@ function messageText(message) {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
   return content.map(part => (typeof part === 'string' ? part : part?.text || '')).join('');
+}
+
+function usesOllamaNative(llm) {
+  return Boolean(llm?.localOllama) || String(llm?.provider || '').toLowerCase() === 'ollama';
+}
+
+function reasoningText(value) {
+  if (typeof value === 'string') return value;
+  if (!Array.isArray(value)) return '';
+  return value.map(part => (typeof part === 'string' ? part : part?.text || part?.thinking || '')).join('');
+}
+
+function reasoningFromMessage(message) {
+  if (!message || typeof message !== 'object') return '';
+  return reasoningText(message.reasoning_content ?? message.reasoning ?? message.thinking);
+}
+
+function parseSourceText(content, thinking) {
+  const body = String(content || '').trim();
+  if (body) return body;
+  return String(thinking || '').trim();
+}
+
+function streamedVisibleText(thinking, content) {
+  const think = String(thinking || '');
+  const body = String(content || '');
+  if (think && body) return `<think>${think}</think>\n${body}`;
+  if (think) return `<think>${think}</think>`;
+  return body;
+}
+
+function emitChatDelta(hooks, delta, thinking, content) {
+  try {
+    hooks?.onDelta?.({
+      delta,
+      text: streamedVisibleText(thinking, content),
+      thinking: String(thinking || ''),
+    });
+  } catch {
+    // ignore
+  }
 }
 
 function usesArkResponses(llm) {
@@ -280,15 +322,15 @@ async function llmChatArk(options) {
 
 async function llmChat(options) {
   if (usesArkResponses(options.llm)) return llmChatArk({ ...options, stream: false });
-  if (options.llm?.localOllama || String(options.llm?.provider || '').toLowerCase() === 'ollama') {
+  if (usesOllamaNative(options.llm)) {
     return llmChatOllama(options);
   }
-  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal } = options;
+  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal, enableThinking } = options;
   const base = (llm.baseUrl || '').replace(/\/$/, '');
   const url = `${base}/chat/completions`;
   const effectiveTimeout = resolveLlmTimeout(llm, timeoutMs);
 
-  emitStatus(hooks, { phase: 'llm', label: '正在调用模型…' });
+  emitStatus(hooks, { phase: 'llm', label: enableThinking ? '正在思考并生成…' : '正在调用模型…' });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), effectiveTimeout);
@@ -304,7 +346,7 @@ async function llmChat(options) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${llm.apiKey || 'ollama'}`,
         },
-        body: JSON.stringify(completionBody(llm, messages, temperature, maxTokens, false)),
+        body: JSON.stringify(completionBody(llm, messages, temperature, maxTokens, false, enableThinking)),
         signal: controller.signal,
         dispatcher,
       });
@@ -326,8 +368,10 @@ async function llmChat(options) {
       throw new Error(`LLM ${res.status}: ${msg}`);
     }
 
-    const text = messageText(raw?.choices?.[0]?.message).trim();
-    return { text, usage: raw?.usage, raw };
+    const message = raw?.choices?.[0]?.message;
+    const thinking = reasoningFromMessage(message).trim();
+    const text = parseSourceText(messageText(message), thinking);
+    return { text, thinking, usage: raw?.usage, raw };
   } finally {
     await dispatcher.close().catch(() => {});
   }
@@ -339,12 +383,12 @@ async function llmChat(options) {
  * @param {Object} options
  */
 async function llmChatOllama(options) {
-  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal } = options;
+  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal, enableThinking } = options;
   const origin = String(llm.baseUrl || '').replace(/\/$/, '').replace(/\/v1$/, '');
   const url = `${origin}/api/chat`;
   const effectiveTimeout = resolveLlmTimeout(llm, timeoutMs);
 
-  emitStatus(hooks, { phase: 'llm', label: '正在调用模型…' });
+  emitStatus(hooks, { phase: 'llm', label: enableThinking ? '正在思考并生成…' : '正在调用模型…' });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), effectiveTimeout);
@@ -360,7 +404,7 @@ async function llmChatOllama(options) {
         body: JSON.stringify({
           model: llm.model,
           messages,
-          think: false,
+          think: Boolean(enableThinking),
           stream: false,
           options: { temperature, num_predict: maxTokens },
         }),
@@ -384,9 +428,119 @@ async function llmChatOllama(options) {
       const msg = raw?.error || raw?.message || res.statusText || 'LLM 请求失败';
       throw new Error(`LLM ${res.status}: ${typeof msg === 'string' ? msg : JSON.stringify(msg)}`);
     }
-    const text = String(raw?.message?.content || '').trim();
-    return { text, raw };
+    const thinking = reasoningFromMessage(raw?.message).trim();
+    const text = parseSourceText(raw?.message?.content, thinking);
+    return { text, thinking, raw };
   } finally {
+    await dispatcher.close().catch(() => {});
+  }
+}
+
+/**
+ * 本机 Ollama 原生流式：思考走 thinking 字段，正文走 content。
+ * @param {Object} options
+ */
+async function llmChatStreamOllama(options) {
+  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal, enableThinking } = options;
+  const origin = String(llm.baseUrl || '').replace(/\/$/, '').replace(/\/v1$/, '');
+  const url = `${origin}/api/chat`;
+  const effectiveTimeout = resolveLlmTimeout(llm, timeoutMs);
+
+  emitStatus(hooks, { phase: 'llm', label: enableThinking ? '正在思考并生成…' : '正在流式生成…' });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), effectiveTimeout);
+  const unbind = bindAbortSignal(signal, controller);
+  const dispatcher = llmDispatcher(effectiveTimeout);
+
+  try {
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: llm.model,
+          messages,
+          think: Boolean(enableThinking),
+          stream: true,
+          options: { temperature, num_predict: maxTokens },
+        }),
+        signal: controller.signal,
+        dispatcher,
+      });
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        throw new Error(abortErrorMessage(signal, 'stream', effectiveTimeout, llm, origin));
+      }
+      const cause = err?.cause?.message || err?.cause?.code || '';
+      const detail = cause ? `${err.message}: ${cause}` : err.message;
+      throw new Error(`${detail}（profile=${llm.profileId}, model=${llm.model}, base=${origin}）`);
+    }
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`LLM stream ${res.status}: ${errBody.slice(0, 200)}`);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) {
+      return llmChatOllama({ ...options, hooks });
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let thinking = '';
+    let text = '';
+
+    const consumeLine = (line) => {
+      const trimmed = String(line || '').trim();
+      if (!trimmed) return;
+      let parsed;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        return;
+      }
+      if (parsed?.error) {
+        const msg = typeof parsed.error === 'string' ? parsed.error : JSON.stringify(parsed.error);
+        throw new Error(`LLM stream: ${msg}`);
+      }
+      const thinkPiece = reasoningFromMessage(parsed?.message);
+      const contentPiece = String(parsed?.message?.content || '');
+      if (thinkPiece) {
+        thinking += thinkPiece;
+        emitChatDelta(hooks, thinkPiece, thinking, text);
+      }
+      if (contentPiece) {
+        text += contentPiece;
+        emitChatDelta(hooks, contentPiece, thinking, text);
+      }
+    };
+
+    while (true) {
+      let chunk;
+      try {
+        chunk = await reader.read();
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          throw new Error(abortErrorMessage(signal, 'stream', effectiveTimeout, llm, origin));
+        }
+        throw err;
+      }
+      const { done, value } = chunk;
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) consumeLine(line);
+    }
+    if (buffer.trim()) consumeLine(buffer);
+
+    return { text: parseSourceText(text, thinking), thinking: thinking.trim(), raw: null };
+  } finally {
+    clearTimeout(timer);
+    unbind();
     await dispatcher.close().catch(() => {});
   }
 }
@@ -405,12 +559,13 @@ async function llmChatOllama(options) {
  */
 async function llmChatStream(options) {
   if (usesArkResponses(options.llm)) return llmChatArk({ ...options, stream: true });
-  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal } = options;
+  if (usesOllamaNative(options.llm)) return llmChatStreamOllama(options);
+  const { llm, messages, temperature = 0.7, maxTokens = 2048, hooks, timeoutMs, signal, enableThinking } = options;
   const base = (llm.baseUrl || '').replace(/\/$/, '');
   const url = `${base}/chat/completions`;
   const effectiveTimeout = resolveLlmTimeout(llm, timeoutMs);
 
-  emitStatus(hooks, { phase: 'llm', label: '正在流式生成…' });
+  emitStatus(hooks, { phase: 'llm', label: enableThinking ? '正在思考并生成…' : '正在流式生成…' });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), effectiveTimeout);
@@ -426,7 +581,7 @@ async function llmChatStream(options) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${llm.apiKey || 'ollama'}`,
         },
-        body: JSON.stringify(completionBody(llm, messages, temperature, maxTokens, true)),
+        body: JSON.stringify(completionBody(llm, messages, temperature, maxTokens, true, enableThinking)),
         signal: controller.signal,
         dispatcher,
       });
@@ -446,11 +601,12 @@ async function llmChatStream(options) {
 
     const reader = res.body?.getReader();
     if (!reader) {
-      return llmChat({ llm, messages, temperature, maxTokens, hooks, timeoutMs, signal });
+      return llmChat({ llm, messages, temperature, maxTokens, hooks, timeoutMs, signal, enableThinking });
     }
 
     const decoder = new TextDecoder();
     let buffer = '';
+    let thinking = '';
     let text = '';
 
     while (true) {
@@ -476,10 +632,16 @@ async function llmChatStream(options) {
         if (!payload || payload === '[DONE]') continue;
         try {
           const parsed = JSON.parse(payload);
-          const delta = messageText(parsed?.choices?.[0]?.delta);
-          if (delta) {
-            text += delta;
-            hooks?.onDelta?.({ delta, text });
+          const delta = parsed?.choices?.[0]?.delta;
+          const thinkPiece = reasoningFromMessage(delta);
+          const contentPiece = messageText(delta);
+          if (thinkPiece) {
+            thinking += thinkPiece;
+            emitChatDelta(hooks, thinkPiece, thinking, text);
+          }
+          if (contentPiece) {
+            text += contentPiece;
+            emitChatDelta(hooks, contentPiece, thinking, text);
           }
         } catch {
           // 忽略不完整 chunk
@@ -487,7 +649,7 @@ async function llmChatStream(options) {
       }
     }
 
-    return { text: text.trim(), raw: null };
+    return { text: parseSourceText(text, thinking), thinking: thinking.trim(), raw: null };
   } finally {
     clearTimeout(timer);
     unbind();

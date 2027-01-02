@@ -305,6 +305,7 @@ async function runLoop(options) {
         temperature: loopConfig.temperature ?? 0.5,
         maxTokens,
         timeoutMs: perCallTimeout,
+        enableThinking: Boolean(loopConfig.enableThinking),
       });
       rawText = String(result.text || '').trim();
       if (typeof loopConfig.parseStepOutput === 'function') {
@@ -323,6 +324,9 @@ async function runLoop(options) {
           summary: rawText.slice(0, 400),
           done: false,
         };
+      }
+      if (parsed && !String(parsed.thinking || '').trim() && result.thinking) {
+        parsed.thinking = String(result.thinking).trim();
       }
     } catch (err) {
       stoppedReason = 'llm_error';

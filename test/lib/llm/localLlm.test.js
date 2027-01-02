@@ -73,4 +73,13 @@ describe('test/lib/llm/localLlm.test.js', () => {
       baseUrl: 'https://api.deepseek.com/v1',
     }, payload).think, undefined);
   });
+
+  it('本地请求可按 Skill 打开思考模式', () => {
+    const payload = { model: 'x', stream: false };
+    assert.equal(applyLocalChatOptions({ provider: 'ollama' }, payload, { enableThinking: true }).think, true);
+    assert.equal(applyLocalChatOptions({
+      provider: 'deepseek',
+      baseUrl: 'https://api.deepseek.com/v1',
+    }, payload, { enableThinking: true }).think, undefined);
+  });
 });

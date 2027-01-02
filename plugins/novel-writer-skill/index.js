@@ -32,13 +32,14 @@ module.exports = {
       systemPromptFile: 'loop-system.md',
       temperature: 0.6,
       maxTokens: 24576,
-      localMaxTokens: 8192,
-      llmTimeoutMs: 300000,
-      localLlmTimeoutMs: 600000,
+      localMaxTokens: 16384,
+      llmTimeoutMs: 7200000,
+      localLlmTimeoutMs: 7200000,
+      enableThinking: true,
       localHistoryLimit: 4,
       localStepHint: [
         '【本地模型】patch.body 控制在 2500～3500 字，必须输出完整可解析 JSON，且一定要带 patch.body。',
-        '不要低于 2500 字，也不要只写摘要。接近上限时收束本章并闭合 JSON。禁止 think / <think>。',
+        '不要低于 2500 字，也不要只写摘要。接近上限时收束本章并闭合 JSON。思考走模型思考通道，最终 JSON 不要带 think 标签。',
       ].join(''),
       stepHint: [
         '【云端模型】patch.body 写在 2500～3500 字，尽量靠近 bound_context.word_target。',

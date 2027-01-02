@@ -32,6 +32,9 @@ module.exports = {
       systemPromptFile: 'loop-system.md',
       temperature: 0.4,
       maxTokens: 4096,
+      llmTimeoutMs: 7200000,
+      localLlmTimeoutMs: 7200000,
+      enableThinking: true,
       parseStepOutput: parsePlanStep,
       jsonSchemaHint: [
         '{',

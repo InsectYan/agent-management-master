@@ -26,7 +26,11 @@ module.exports = {
       stopWhen: 'llm-done',
       systemPromptFile: 'loop-system.md',
       temperature: 0.85,
-      maxTokens: 4096,
+      maxTokens: 8192,
+      localMaxTokens: 8192,
+      llmTimeoutMs: 7200000,
+      localLlmTimeoutMs: 7200000,
+      enableThinking: true,
       parseStepOutput: parseBrainstormStep,
       jsonSchemaHint: [
         '{',

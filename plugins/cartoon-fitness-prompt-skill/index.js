@@ -6,18 +6,29 @@ const { readProductionSource } = require('../_shared/productionSource');
 const { requirementBlock, eraBlock, durationRuleBlock } = require('../_shared/cartoonPromptKit');
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { parsePromptStep } = require('../cartoon-prompt-skill/lib/parseStep');
+const { dialectBlock } = require('../_shared/promptDialect');
 
-function parseFitnessStep(rawText) {
-  const parsed = parsePromptStep(rawText);
-  const prompts = Array.isArray(parsed.prompts) ? parsed.prompts : [];
+function parseFitnessStep(rawText, meta = {}) {
+  const parsed = parsePromptStep(rawText, meta);
+  const shot = Array.isArray(meta?.input?.shots) ? (meta.input.shots[0] || {}) : {};
+  const prompts = (Array.isArray(parsed.prompts) ? parsed.prompts : []).map((item, index) => ({
+    ...item,
+    frame_start_zh: String(item?.frame_start_zh || shot.frame_start_zh || '').trim(),
+    frame_end_zh: String(item?.frame_end_zh || shot.frame_end_zh || '').trim(),
+    index: Number.isInteger(item?.index) ? item.index : index,
+  }));
   const positive = String(prompts[0]?.positive_zh || '').trim();
+  const missingDialogue = /漏了对白原句/.test(String(parsed.reply || ''));
+  const reply = missingDialogue
+    ? parsed.reply
+    : (positive ? (parsed.reply || '已写入') : '没有画面提示词，沿用上一稿');
   return {
     ...parsed,
     continue: false,
     done: true,
     prompts,
-    reply: positive ? (parsed.reply || '已写入') : '没有画面提示词，沿用上一稿',
-    summary: positive ? (parsed.summary || '已写入') : '没有画面提示词，沿用上一稿',
+    reply,
+    summary: reply,
   };
 }
 
@@ -74,6 +85,10 @@ module.exports = {
         'dense_prompt',
         'dense_video_prompt',
         'has_character_refs',
+        'dialect_id',
+        'target_model',
+        'width',
+        'height',
       ],
       initialState: { thinking: '', reply: '', summary: '', prompts: [] },
       stateMerge: {
@@ -100,7 +115,7 @@ module.exports = {
       }
       const stylePrompt = enrichStylePrompt(params);
       const styleLine = '不要把画面风格写进正文，也不要写【风格】。画面风格在提交生图、生视频时加在开头。风格说明只用来选光影和材质用词。';
-      const step = '项目已勾选健身，这一镜走收口。这一次只改写 positive_zh。时长保持这一镜已有的秒数，按镜头内容落在 5 到 15 秒，不要改成固定秒数。';
+      const step = '项目已勾选健身，这一镜走收口。这一次只改写 positive_zh。时长按下面的 durationRuleBlock，不要改成固定秒数。没有训练动作的镜头，只把已有动作写清楚。';
       const denseOn = params.dense_video_prompt != null ? flagged(params.dense_video_prompt) : flagged(params.dense_prompt);
       const refsOn = flagged(params.has_character_refs)
         || shots.some(item => item?.has_character_refs === true || item?.has_character_refs === 'true' || item?.has_character_refs === 1);
@@ -135,6 +150,7 @@ module.exports = {
           '镜头对准人物时，按这一拍动作写清每个人面向镜头、侧脸还是背对。身体侧转时不要只写侧身。常规稿已经写明的朝向要保留，不要在收口时改成另一面。',
           durationRuleBlock(params),
           requirementBlock(params.requirement),
+          dialectBlock({ ...params, prompt_part: 'positive' }),
         ].filter(Boolean).join('\n\n'),
       };
     },

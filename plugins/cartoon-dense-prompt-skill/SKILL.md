@@ -4,7 +4,7 @@
 
 视频高密度或首尾帧高密度打开时，按分镜写中文正向、负向提示词与对白/音效备注。不改 ComfyUI 节点图，不提交出图。对应开关关掉时仍走 `cartoon-prompt-skill`。
 
-写法以 `templates/loop-system.md` 为准：保留【场记】【时长】【时间轴】、对白原句、时长和动作受力。高密度稿写满姿态、受力、光影，以及姿态导致的身体、衣料和头发变化。有参考图时不重写脸型、身材尺寸和常服，大小和长相跟图。表情和视线按这一拍写。没有参考图时按 `asset_facts` 写可见外形。不要写成设定图排版。镜头对准人物时按这一拍动作写清面向镜头、侧脸或背对；身体侧转时不能只写侧身。`production_note` 核对对白并写音效。`templates/av-loop.md` 和公共动作知识库只在项目勾选 AV（`av_mode` 或 topics 含 `av`）时并入；未勾选不引入。勾选后，这一镜描述了性爱才调用性爱模版，先写高密度常规稿再走 AV 收口；收口保留姿态物理，不把不变体征补回去。勾选健身时，健身收口同样保留姿态物理。`phraseMap.json` 由人维护：生成提示词时，视频提示词、首帧、尾帧里命中左侧原句的文字会换成右侧说法，长句优先。「」里的对白原句不换。
+平台合同读取 `cartoon-prompt-skill/templates/loop-system.md` 的缩短正文，再追加本目录 `templates/loop-system.md` 里不超过 30 行的密度说明：写满姿态、受力，以及姿态导致的身体、衣料和头发变化。有参考图时不重写脸型、身材尺寸和常服，大小和长相跟图。没有参考图时按 `asset_facts` 写可见外形。`templates/av-loop.md` 和公共动作知识库只在项目勾选 AV 时并入。`phraseMap.json` 由人维护，落库前整句替换，对白原句不换。
 
 ## 执行动作
 
@@ -18,6 +18,7 @@
 - `genre` / `genre_subcategory` / `is_xianxia`
 - `package_id`、`package_version` 或 `copy_block_id`：两者不能同时出现
 - `content_type`：内容类型
+- `dialect_id` / `target_model` / `width` / `height`：可选。有则按对应方言包写参考图叫法、尺寸和负向；不传或对不上时走 `generic`
 
 ## 出参说明
 

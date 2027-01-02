@@ -1,0 +1,86 @@
+---
+description: AI 视频写词按模型方言分流，保留通用方案；新模型先加方言包
+globs: "{plugins/cartoon*/**,plugins/_shared/promptDialect/**,plugins/_shared/cartoonPromptKit.js}"
+alwaysApply: false
+---
+
+# 提示词方言与写词技能
+
+写画面提示词时，技能入口保持现有名称。按目标模型追加一份短方言包。老旧模型、未登记模型、对不上名称的工作流走通用方案 `generic`。
+
+完整改造步骤见仓库根目录 `修改方案Agent.MD`。
+
+## 入口
+
+继续使用：
+
+- `cartoon-prompt-skill`
+- `cartoon-dense-prompt-skill`
+- `cartoon-av-prompt-skill`
+- `cartoon-fitness-prompt-skill`
+- `cartoon-debug-chat-skill`
+- `cartoon-asset-desc-skill`
+
+不为 MiniMax、Qwen、万相各建一套写词技能。
+
+只有下面任一情况才新增技能：
+
+- 出参 JSON 字段变了
+- 媒体类型变了
+- 执行方案必须从 Loop 换成别的 scheme
+
+## 方言包
+
+方言包目录：`plugins/_shared/promptDialect/`。
+
+- `resolve.js`：根据工作流名称或线上模型名解析 `dialect_id`
+- `packs/{dialect_id}.md`：该模型吃词差异，不超过 40 行
+- 方言包只写参考图叫法、尺寸口径、负向、禁忌
+- 禁止把场记、对白原句、脸朝向、时长等平台合同复制进方言包
+- 系统提示里同一条规则只写一次
+
+## 当前模型
+
+当前已接入模型全部保留。不删 catalog，不改默认档。
+
+| dialect_id | 匹配 | 参考图叫法 |
+|------------|------|------------|
+| `generic` | 对不上任何规则 | 不写编号，提交时按图序补 |
+| `minimax-h3-video` | 名称含 MiniMax / H3，且是视频、首尾帧、图生视频、`[RefMod]` | 写词阶段可不写编号 |
+| `minimax-h3-image` | 名称含 MiniMax / H3，且是生图 | `<Picture 1>` |
+| `qwen-image-21` | 名称含 Qwen-Image-2.1 / qwen-image-2.1 | `<image1>` |
+| `online-image` | 线上 qwen-image-3、wan2.7-image 等生图 | `图1`、`图2` |
+| `online-video` | 线上 wan3.0-video、HappyHorse、HappyWan | 按送入顺序说明 |
+
+空名称、未知名称一律 `generic`。
+
+## 通用方案
+
+`generic` 使用中文完整句。参考图锁定外形。提示词里不写 `<Picture>`、`图1`、`<image1>` 编号。编号由出图、出视频提交时按实际图序补上。
+
+## 调用入参
+
+新增入参全部可选：`dialect_id`、`target_model`、`width`、`height`。旧调用不传这些字段时走 `generic`，JSON 出参形状不变。
+
+cartoon BFF 只传工作流名称、宽高和已解析的 `dialect_id`，不复制整份方言正文。调试窗与生产写词走同一套匹配表。
+
+## 新模型引入
+
+1. 模型先进入现有 catalog 或预检工作流，旧模型继续可用。
+2. 判断它能否吃通用方案。能吃：只加一条匹配，或走 `generic`。
+3. 参考图叫法、尺寸档、负向字段或提示词长度与通用方案明显不同：新增一份方言包，并加匹配规则。
+4. 只有上文「才新增技能」的三种情况才新建技能。
+5. 调试窗和生产写词必须走同一套解析。
+6. 补一条自检：用该模型名解析到预期 `dialect_id`；不传模型名时仍是 `generic`。
+
+## 新 Skill 最小交付物
+
+```
+plugins/{name}-skill/
+├── index.js
+├── SKILL.md
+├── db/init.sql
+└── lib/
+```
+
+写完后重启 Agent 服务。`GET /api/plugins` 应出现新 Skill。同步更新主仓 README 的 Skill 一览。

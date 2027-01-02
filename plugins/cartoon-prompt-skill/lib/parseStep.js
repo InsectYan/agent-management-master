@@ -123,11 +123,61 @@ function promptPart(meta) {
   return '';
 }
 
+function durationSecOf(text) {
+  const matched = String(text || '').match(/【时长】[^\n]*?(\d+(?:\.\d+)?)\s*秒/);
+  return matched ? Number(matched[1]) : NaN;
+}
+
+function timelineEndSecOf(text) {
+  const source = String(text || '');
+  const block = (source.split('【时间轴】')[1] || source);
+  const ends = [];
+  const patterns = [
+    /【\s*\d+(?:\.\d+)?\s*[—–\-－~～到至]\s*(\d+(?:\.\d+)?)\s*】/g,
+    /(?:^|\n)\s*\d+(?:\.\d+)?\s*s?\s*[-—–~～到至]\s*(\d+(?:\.\d+)?)\s*s?/g,
+  ];
+  for (const re of patterns) {
+    let match = re.exec(block);
+    while (match) {
+      const value = Number(match[1]);
+      if (Number.isFinite(value)) ends.push(value);
+      match = re.exec(block);
+    }
+  }
+  return ends.length ? Math.max(...ends) : NaN;
+}
+
+function shotHasPeople(meta) {
+  const shots = Array.isArray(meta?.input?.shots) ? meta.input.shots : [];
+  return shots.some(item => String(item?.description || item?.dialogue || item?.positive_zh || '').trim());
+}
+
+function positiveGateIssues(positive, meta) {
+  const text = String(positive || '');
+  const issues = [];
+  if (!text.includes('【场记】')) issues.push('缺少【场记】');
+  if (!text.includes('【时长】')) issues.push('缺少【时长】');
+  if (!text.includes('【时间轴】')) issues.push('缺少【时间轴】');
+  const duration = durationSecOf(text);
+  const end = timelineEndSecOf(text);
+  if (text.includes('【时长】') && text.includes('【时间轴】')) {
+    if (!Number.isFinite(duration) || !Number.isFinite(end)) {
+      issues.push('【时长】秒数或时间轴结束秒读不出来');
+    } else if (Math.abs(duration - end) > 0.05) {
+      issues.push(`【时长】${duration} 秒与时间轴结束 ${end} 秒不一致`);
+    }
+  }
+  if (shotHasPeople(meta) && !/面向镜头|侧脸|背对/.test(text)) {
+    issues.push('镜头对准人物时要写面向镜头、侧脸或背对');
+  }
+  return issues;
+}
+
 function parsePromptStep(rawText, meta = {}) {
   const part = promptPart(meta);
   const parsed = tryParseJsonObject(rawText) || {};
   let prompts = Array.isArray(parsed.prompts) ? parsed.prompts.map((item, index) => {
-    const positive = String(item?.positive_zh || item?.positive || '').replace(/\n*【后期与对白备注】[\s\S]*$/u, '').trim();
+    const positive = String(item?.positive_zh || item?.positive || item?.positive_z || '').replace(/\n*【后期与对白备注】[\s\S]*$/u, '').trim();
     return {
       index: Number.isInteger(item?.index) ? item.index : index,
       positive_zh: phrase(positive),
@@ -138,7 +188,7 @@ function parsePromptStep(rawText, meta = {}) {
     };
   }).filter(item => item.positive_zh || item.frame_start_zh || item.frame_end_zh || item.negative_zh) : [];
   if (!prompts.some(item => usablePositive(item.positive_zh))) {
-    const positive = readJsonStringField(rawText, 'positive_zh') || readJsonStringField(rawText, 'positive');
+    const positive = readJsonStringField(rawText, 'positive_zh') || readJsonStringField(rawText, 'positive') || readJsonStringField(rawText, 'positive_z');
     const frameStart = phrase(readJsonStringField(rawText, 'frame_start_zh'));
     const frameEnd = phrase(readJsonStringField(rawText, 'frame_end_zh'));
     const negative = readJsonStringField(rawText, 'negative_zh');
@@ -176,10 +226,14 @@ function parsePromptStep(rawText, meta = {}) {
   const missingDialogue = checksDialogue
     ? missingDialogueLines(prompts.map(item => item.positive_zh).join('\n'), shotDialogue(meta))
     : [];
+  const gateIssues = (part === 'positive' || part === '')
+    ? positiveGateIssues(prompts.map(item => item.positive_zh).join('\n'), meta)
+    : [];
   const step = Number(meta.step) || 0;
   const maxSteps = Number(meta.maxSteps) || 1;
   const lastStep = step >= maxSteps - 1;
-  const complete = structureReady && (missingDialogue.length === 0 || lastStep);
+  const gatesReady = missingDialogue.length === 0 && gateIssues.length === 0;
+  const complete = structureReady && (gatesReady || lastStep);
   const reply = !structureReady
     ? (part === 'frame_start'
       ? '首帧提示词还没写全。frame_start_zh 要有内容。'
@@ -190,7 +244,9 @@ function parsePromptStep(rawText, meta = {}) {
           : '视频提示词还没写全。positive_zh、frame_start_zh、frame_end_zh 都要有内容，不能只回复已写入。')
     : missingDialogue.length
       ? `漏了对白原句：${missingDialogue.join('｜')}。把这些原句写进对应时间片的对白，不要用情节总结代替。`
-      : (String(parsed.reply || parsed.summary || '').trim() || `写了 ${prompts.length} 条提示词`);
+      : gateIssues.length
+        ? `提示词缺项：${gateIssues.join('；')}。按缺项重写，不要只交总结。`
+        : (String(parsed.reply || parsed.summary || '').trim() || `写了 ${prompts.length} 条提示词`);
   return {
     continue: !complete,
     done: complete,

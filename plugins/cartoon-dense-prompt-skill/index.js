@@ -9,10 +9,15 @@ const { actionBlock, sexualAct, sexualBlock } = require('../_shared/actionLibrar
 const { parsePromptStep } = require('../cartoon-prompt-skill/lib/parseStep');
 const { frameFreezeLine, facingLine } = require('../cartoon-prompt-skill/lib/frameFreeze');
 const { contentTypeGuide } = require('../_shared/contentTypeGuide');
+const { dialectBlock } = require('../_shared/promptDialect');
 
 function loadBasePrompt() {
-  const filePath = path.join(__dirname, 'templates', 'loop-system.md');
-  return fs.readFileSync(filePath, 'utf8').trim();
+  const sharedPath = path.join(__dirname, '..', 'cartoon-prompt-skill', 'templates', 'loop-system.md');
+  const densityPath = path.join(__dirname, 'templates', 'loop-system.md');
+  return [
+    fs.readFileSync(sharedPath, 'utf8').trim(),
+    fs.readFileSync(densityPath, 'utf8').trim(),
+  ].join('\n\n');
 }
 
 function loadAvPrompt() {
@@ -107,6 +112,10 @@ module.exports = {
         'local_use_note',
         'video_max_sec',
         'dialogue_extra_sec',
+        'dialect_id',
+        'target_model',
+        'width',
+        'height',
       ],
       initialState: { thinking: '', reply: '', summary: '', prompts: [] },
       stateMerge: {
@@ -180,6 +189,7 @@ module.exports = {
           contentTypeGuide(params.content_type, 'prompt'),
           durationRuleBlock(params),
           requirementBlock(params.requirement),
+          dialectBlock({ ...params, prompt_part: part === 'frame_start' || part === 'frame_end' || part === 'negative' ? part : 'positive' }),
         ].filter(Boolean).join('\n\n'),
       };
     },

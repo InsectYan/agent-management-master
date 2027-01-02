@@ -6,10 +6,16 @@ const SHOT_SIZES = [ '极远景', '远景', '全景', '中景', '近景', '特�
 const CAMERA_MOVES = [ '固定', '推', '急推', '拉', '急拉', '摇', '移', '跟', '升', '降', '甩', '震颤', '旋转' ];
 const DEFAULT_DURATION_SEC = 10;
 
-function clampDurationSec(value, fallback = DEFAULT_DURATION_SEC) {
+function videoMaxSecOf(meta = {}) {
+  const n = Number(meta?.input?.video_max_sec);
+  return [ 5, 10, 15, 20 ].includes(n) ? n : 15;
+}
+
+function clampDurationSec(value, fallback = DEFAULT_DURATION_SEC, maxSec = 15) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(15, Math.max(5, Math.round(n)));
+  const max = [ 5, 10, 15, 20 ].includes(Number(maxSec)) ? Number(maxSec) : 15;
+  if (!Number.isFinite(n)) return Math.min(max, Math.max(2, fallback));
+  return Math.min(max, Math.max(2, Math.round(n)));
 }
 
 function speechSeconds(dialogue) {
@@ -18,15 +24,15 @@ function speechSeconds(dialogue) {
   return Math.ceil(chars / 4);
 }
 
-function fitDurationSec(proposed, dialogue, fallback = DEFAULT_DURATION_SEC) {
+function fitDurationSec(proposed, dialogue, fallback = DEFAULT_DURATION_SEC, maxSec = 15) {
   const n = Number(proposed);
   const raw = Number.isFinite(n) ? Math.round(n) : fallback;
-  const video = clampDurationSec(raw, fallback);
+  const video = clampDurationSec(raw, fallback, maxSec);
   const speech = speechSeconds(dialogue);
   if (!speech) return video;
   const withSpeech = Math.max(video, speech);
   const chosen = raw > video ? Math.max(withSpeech, raw) : withSpeech;
-  return Math.min(20, chosen);
+  return Math.min(Math.max(maxSec, 20), chosen);
 }
 
 function stripThink(text) {
@@ -231,10 +237,12 @@ function parseStoryboardStep(rawText, meta = {}) {
     || meta?.input?.expand_one === 'true'
     || meta?.input?.expand_one === 1
     || meta?.input?.expand_one === '1';
+  const maxSec = videoMaxSecOf(meta);
   const seedDuration = fitDurationSec(
     meta?.input?.seed_shot?.duration_sec,
     meta?.input?.seed_shot?.dialogue,
     DEFAULT_DURATION_SEC,
+    maxSec,
   );
   let sourceShots = Array.isArray(parsed.shots) ? parsed.shots : [];
   let droppedFragment = '';
@@ -252,7 +260,7 @@ function parseStoryboardStep(rawText, meta = {}) {
     return {
       description: String(item?.description || item?.coverage || item?.summary || item?.text || '').trim(),
       scene_index: Number.isInteger(sceneIndex) && sceneIndex > 0 ? sceneIndex : undefined,
-      duration_sec: fitDurationSec(item?.duration_sec, item?.dialogue, expandOne ? seedDuration : DEFAULT_DURATION_SEC),
+      duration_sec: fitDurationSec(item?.duration_sec, item?.dialogue, expandOne ? seedDuration : DEFAULT_DURATION_SEC, maxSec),
       shot_size: sizes.join(','),
       shot_sizes: sizes,
       camera_moves: moves,
@@ -282,4 +290,4 @@ function parseStoryboardStep(rawText, meta = {}) {
   };
 }
 
-module.exports = { parseStoryboardStep, clampDurationSec, normalizeShotSizes };
+module.exports = { parseStoryboardStep, clampDurationSec, normalizeShotSizes, videoMaxSecOf };

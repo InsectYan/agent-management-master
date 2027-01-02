@@ -1,7 +1,14 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { parseDescStep } = require('./lib/parseStep');
 const { packStyles, scrubCharacterNotes } = require('../_shared/styleLibrary');
+const { dialectBlock } = require('../_shared/promptDialect');
+
+function loadText(name) {
+  return fs.readFileSync(path.join(__dirname, 'templates', name), 'utf8').trim();
+}
 
 module.exports = {
   name: 'cartoon-asset-desc-skill',
@@ -37,6 +44,7 @@ module.exports = {
         'kind', 'name', 'notes', 'costume_note',
         'visual_style', 'visual_style_label', 'visual_style_prompt',
         'genre', 'title', 'era_note', 'av_nude', 'formula', 'style_sheet',
+        'dialect_id', 'target_model', 'width', 'height',
       ],
       initialState: {
         thinking: '', reply: '', summary: '', description: '', prompt: '',
@@ -84,6 +92,20 @@ module.exports = {
         av_nude: params.av_nude === true || params.av_nude === 1 || params.av_nude === '1' || params.av_nude === 'true',
         formula: packed.formula,
         style_sheet: packed.styleSheet,
+        dialect_id: String(params.dialect_id || '').trim(),
+        target_model: String(params.target_model || '').trim(),
+        width: Number(params.width) || 0,
+        height: Number(params.height) || 0,
+        loop_system_prompt: [
+          loadText('loop-system.md'),
+          dialectBlock({
+            dialect_id: String(params.dialect_id || '').trim(),
+            target_model: String(params.target_model || '').trim(),
+            width: Number(params.width) || 0,
+            height: Number(params.height) || 0,
+            prompt_part: 'image',
+          }),
+        ].filter(Boolean).join('\n\n'),
       };
     },
   },

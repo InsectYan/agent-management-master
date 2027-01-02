@@ -1,6 +1,13 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { parseDebugChatStep } = require('./lib/parseStep');
+const { dialectBlock } = require('../_shared/promptDialect');
+
+function loadText(name) {
+  return fs.readFileSync(path.join(__dirname, 'templates', name), 'utf8').trim();
+}
 
 module.exports = {
   name: 'cartoon-debug-chat-skill',
@@ -36,6 +43,7 @@ module.exports = {
         'expert',
         'part',
         'target_model',
+        'dialect_id',
         'width',
         'height',
         'prompt',
@@ -63,6 +71,7 @@ module.exports = {
         expert: String(params.expert || '').trim(),
         part: String(params.part || 'start').trim(),
         target_model: String(params.target_model || '').trim(),
+        dialect_id: String(params.dialect_id || '').trim(),
         width: Number(params.width) || 0,
         height: Number(params.height) || 0,
         prompt: String(params.prompt || ''),
@@ -71,6 +80,17 @@ module.exports = {
         project_brief: String(params.project_brief || ''),
         history: String(params.history || ''),
         message: String(params.message || '').trim(),
+        loop_system_prompt: [
+          loadText('loop-system.md'),
+          dialectBlock({
+            ...params,
+            target_model: String(params.target_model || '').trim(),
+            dialect_id: String(params.dialect_id || '').trim(),
+            width: Number(params.width) || 0,
+            height: Number(params.height) || 0,
+            part: String(params.part || 'start').trim(),
+          }),
+        ].filter(Boolean).join('\n\n'),
       };
     },
   },

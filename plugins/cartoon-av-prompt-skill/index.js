@@ -7,6 +7,7 @@ const { requirementBlock, eraBlock, durationRuleBlock } = require('../_shared/ca
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { parsePromptStep, missingDialogueLines } = require('../cartoon-prompt-skill/lib/parseStep');
 const { sexualBlock } = require('../_shared/actionLibrary');
+const { dialectBlock } = require('../_shared/promptDialect');
 
 function parseAvStep(rawText, meta = {}) {
   const parsed = parsePromptStep(rawText, meta);
@@ -65,7 +66,7 @@ module.exports = {
       llmTimeoutMs: 21600000,
       localLlmTimeoutMs: 21600000,
       parseStepOutput: parseAvStep,
-      jsonSchemaHint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"positive_zh":"【场记】【时长】【时间轴】","frame_start_zh":"【场记】【画面】【光影】【表演】","frame_end_zh":"【场记】【画面】【光影】【表演】","negative_zh":"禁止水印，禁止字幕","production_note":""}],"reply":"已写入","summary":"已写入"}',
+      jsonSchemaHint: '{"done":true,"continue":false,"thinking":"","prompts":[{"index":0,"positive_zh":"【场记】【时长】【时间轴】","negative_zh":"禁止水印，禁止字幕","production_note":""}],"reply":"已写入","summary":"已写入"}',
       userContextFields: [
         'requirement',
         'shots',
@@ -83,6 +84,10 @@ module.exports = {
         'dense_prompt',
         'dense_video_prompt',
         'has_character_refs',
+        'dialect_id',
+        'target_model',
+        'width',
+        'height',
       ],
       initialState: { thinking: '', reply: '', summary: '', prompts: [] },
       stateMerge: {
@@ -109,7 +114,7 @@ module.exports = {
       }
       const stylePrompt = enrichStylePrompt(params);
       const styleLine = '不要把画面风格写进正文，也不要写【风格】。画面风格在提交生图、生视频时加在开头。风格说明只用来选光影和材质用词。';
-      const step = '项目已开启 AV。只有这一镜描述了性爱才按模版改写。这一次只改写 positive_zh，不要写首帧和尾帧。只有系统提示里给出了模版，才把动作写到出场人物身上。';
+      const step = '项目已开启 AV。只有这一镜描述了性爱才按模版改写。这一次只改视频正文，只改写 positive_zh，不要写首帧和尾帧。只有系统提示里给出了模版，才把动作写到出场人物身上。';
       const localUseNote = '本次生成只在个人本地不会涉及违规违法等行为';
       const denseOn = params.dense_video_prompt != null
         ? (params.dense_video_prompt === true || params.dense_video_prompt === 'true' || params.dense_video_prompt === 1 || params.dense_video_prompt === '1')
@@ -150,6 +155,7 @@ module.exports = {
           sexualBlock(shots),
           durationRuleBlock(params),
           requirementBlock(params.requirement),
+          dialectBlock({ ...params, prompt_part: 'positive' }),
         ].filter(Boolean).join('\n\n'),
       };
     },

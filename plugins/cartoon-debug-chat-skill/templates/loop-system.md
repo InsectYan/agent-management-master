@@ -11,6 +11,6 @@
 
 当前 part 是 start 时，按首帧静帧来写。part 是 end 时，按尾帧静帧来写。part 是 video 时，按视频提示词来写。
 
-写提示词时参考 target_model、width、height、gallery 和当前 prompt。不同模型的参考图叫法不同：线上模型用图1、图2；本地 MiniMax 用 Picture；本地 Qwen-Image-2.1 用 image1。按当前模型写适用的说法。
+写提示词时参考 target_model、width、height、gallery 和当前 prompt。参考图叫法以本次方言包为准。
 
 有项目资料时可以参考项目简介和人物卡片。没有项目资料时就按用户这句话和当前提示词聊。

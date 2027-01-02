@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readProductionSource } = require('../_shared/productionSource');
-const { buildStoryboardSystemPrompt, detectXianxia, eraBlock, durationRuleBlock } = require('../_shared/cartoonPromptKit');
+const { detectXianxia, eraBlock, durationRuleBlock } = require('../_shared/cartoonPromptKit');
 const { enrichStylePrompt } = require('../_shared/styleLibrary');
 const { parseStoryboardStep } = require('./lib/parseStep');
 const { sceneAvBlock } = require('../_shared/actionLibrary');
@@ -16,11 +16,11 @@ function loadTemplate(name) {
 
 function directionBlock(mode) {
   const note = mode === 'outline'
-    ? '这一步是大纲。下文全文用来决定拆几条、站位、动作是否具体、对白怎么拆、前后姿态怎么接。不要在 description 里写【0-X秒】时间轴，也不要把词库整段抄进 description。shot_sizes、camera_moves 从下文景别和运镜里选，并收成平台枚举。'
+    ? '这一步是大纲。下文短表用来决定拆几条、站位、动作是否具体、对白怎么拆、前后姿态怎么接。不要在 description 里写【0-X秒】时间轴，也不要把词库整段抄进 description。shot_sizes、camera_moves 从下文景别和运镜里选，并收成平台枚举。输出仍是 JSON shots，方言由写词阶段处理。'
     : mode === 'expand'
-      ? '这一步是单镜扩写。下文词库照用。一镜到底和不切镜头按需要分开选用，运镜不另加强限制。整段不是一镜到底时，镜头说明放在每个时间档开头，格式仍是一整段。一次性肢体动作约 0.5 秒。同场场景和光线沿用 scene_sheet，不要改房间和明暗。'
-      : '这一步直接出完整分镜。下文全文落实进每条 description，写法与单镜扩写相同。';
-  return [ note, '', loadTemplate('shot-from-script.md') ].join('\n');
+      ? '这一步是单镜扩写。下文短表照用。一镜到底和不切镜头按需要分开选用，运镜不另加强限制。整段不是一镜到底时，镜头说明放在每个时间档开头，格式仍是一整段。一次性肢体动作约 0.5 秒。同场场景和光线沿用 scene_sheet，不要改房间和明暗。输出仍是 JSON shots，方言由写词阶段处理。'
+      : '这一步直接出完整分镜。下文短表落实进每条 description，写法与单镜扩写相同。输出仍是 JSON shots，方言由写词阶段处理。';
+  return [ note, '', loadTemplate('action-terms.md') ].join('\n');
 }
 
 function truthy(value) {
@@ -153,10 +153,12 @@ module.exports = {
         if (era) blocks.push(era);
         loopSystemPrompt = blocks.join('\n');
       } else {
-        loopSystemPrompt = buildStoryboardSystemPrompt([ loadTemplate('loop-system.md'), '', directionBlock('full') ].join('\n'), {
-          ...routeInput,
-          is_xianxia: isXianxia,
-        });
+        loopSystemPrompt = [
+          loadTemplate('loop-system.md'),
+          '',
+          directionBlock('full'),
+          eraBlock(params, 'script'),
+        ].filter(Boolean).join('\n');
       }
       const avMode = truthy(params.av_mode);
       const avBlock = sceneAvBlock({

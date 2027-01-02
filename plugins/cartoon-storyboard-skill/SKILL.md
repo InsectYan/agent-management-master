@@ -4,12 +4,7 @@
 
 把已定稿剧本拆成剧情段。镜头条数只有下限、没有上限。跳过或删减必须写入 omissions 并说明理由。只读剧本，不回读章节原文，不调用 ComfyUI。时长、切镜和场景写法以项目内的分镜文档为准。项目勾选 AV，并且这一场描述了性爱时，按公共动作知识库把已有动作写成可拍路径，并写出从轻到重和动作之间的过渡；没有描述性爱的场次不走这套模版。
 
-系统提示会带上这些项目内文档：
-
-- `templates/shot-from-script.md`
-- `分镜10-15s`
-- `Seedance2.5漫剧分镜构建师`
-- 修仙场景再带 `修仙15漫剧提示词`
+生产路径是大纲加单镜扩写。系统提示挂 `templates/outline-system.md` 或 `templates/expand-one-system.md`，再加不超过 80 行的 `templates/action-terms.md`。完整 `templates/shot-from-script.md` 留档，默认不进入系统提示。完整模式也不再挂 Seedance 长文。输出仍是 JSON shots，方言由写词阶段处理。
 
 ## 执行动作
 
@@ -31,4 +26,4 @@
 
 ## 出参说明
 
-- `output.shots`：分镜数组，含 description、duration_sec（容量估计，按动作和镜头状态取 2 秒到视频上限，对白需要时总时长可到上限加延时；空过渡不要拉满）、shot_sizes（主景别多选）、camera_moves（运镜多选）、dialogue
+- `output.shots`：分镜数组，含 description、duration_sec（容量估计，解析下限 2 秒，上限读取入参 `video_max_sec`，缺省 15；对白需要时总时长可到上限加延时；空过渡不要拉满）、shot_sizes（主景别多选）、camera_moves（运镜多选）、dialogue

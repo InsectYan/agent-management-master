@@ -105,14 +105,21 @@ docs/schemes/      # 各方案说明文档
 | **novel-orchestrator-skill** | 按缺口产出计划，不写正文 | novel-sub |
 | **novel-writer-skill** | 设定、大纲、章节与单章正文的结构化 patch。上下文可带术语、人物外貌和风格预设 | novel-sub |
 | **novel-review-skill** | 一致性补充，只返回 findings，不写库 | novel-sub |
+| **cartoon-novel-script-skill** | 把一章小说原文收成可拍剧本，不拆场次 | cartoon-sub |
 | **cartoon-script-skill** | 把章节整理成生产剧本。故事包和本地文案不能同时传入 | cartoon-sub |
 | **cartoon-storyboard-skill** | 拆生产分镜 | cartoon-sub |
 | **cartoon-prompt-skill** | 写画面提示词，不改节点图 | cartoon-sub |
 | **cartoon-dense-prompt-skill** | 高密度画面提示词，写满姿态和姿态导致的身体变化 | cartoon-sub |
+| **cartoon-av-prompt-skill** | AV 项目里描述了性爱的镜头才收口视频正文 | cartoon-sub |
+| **cartoon-fitness-prompt-skill** | 健身专题收口视频提示词，把已有动作写成可跟练的姿态路径 | cartoon-sub |
+| **cartoon-asset-profile-skill** | 按一章正文抽出人物和场景的基础描述，不生图 | cartoon-sub |
 | **cartoon-asset-skill** | 建议绑定已有资产 | cartoon-sub |
-| **cartoon-voice-skill** | 配音时间轴建议，不返回音频 | cartoon-sub |
-| **cartoon-review-skill** | 视频初审问题，不代替人工通过或驳回 | cartoon-sub |
-| **cartoon-debug-chat-skill** | 调试窗按当前模型和尺寸改首帧、尾帧或视频提示词 | cartoon-sub |
+| **cartoon-asset-desc-skill** | 按项目画风写一条可生图的资产描述。生产设定图走这一条 | cartoon-sub |
+| **cartoon-asset-sheet-skill** | 旧设定总图提示词。生产默认已停用，目录保留给手工补图和旧调用 | cartoon-sub |
+| **cartoon-voice-skill** | 配音时间轴建议，不返回音频。页面尚未接入出声，节点默认关闭 | cartoon-sub |
+| **cartoon-review-skill** | 对照镜头文字和规则列出初审问题，不看成片，不代替人工通过或驳回 | cartoon-sub |
+| **cartoon-debug-chat-skill** | 调试窗按当前模型和尺寸改首帧、尾帧或视频提示词。改词结果默认不写回镜头原文 | cartoon-sub |
+| **cartoon-prompt-memory** | 只记录单独生成提示词的入参、新提示词和评分，不参与生成 | cartoon-sub |
 | **perf-bottleneck-skill** | 压测结果瓶颈分析 | testgen-sub（TS-09-LOAD） |
 | **note-skill** | Pi 记事对话（示例） | 通用演示 |
 | **weather-skill** | LangChain 天气（示例） | 通用演示 |
@@ -120,6 +127,16 @@ docs/schemes/      # 各方案说明文档
 | **qa-skill** | ReAct 工具问答（示例） | 通用演示 |
 
 各 Skill 详细契约见 `plugins/{name}-skill/SKILL.md`。
+
+## 提示词方言
+
+AI 视频写词保持现有技能入口。按目标工作流或线上模型追加一份短方言包。对不上的模型、老旧模型和未登记模型走通用方案 `generic`。
+
+- 方言包：`plugins/_shared/promptDialect/`
+- 开发规范：`.cursor/rules/cartoon-prompt-dialect.mdc`
+- 新增入参 `dialect_id`、`target_model`、`width`、`height` 全部可选。不传时走 `generic`
+
+新模型先进入 catalog 或预检工作流。能吃通用方案就走 `generic` 或只加匹配。参考图叫法、尺寸或负向明显不同时，再加方言包。只有出参字段、媒体类型或执行方案变化时才新建技能。当前已接入模型全部保留。
 
 ## 新增 Agent 方案
 

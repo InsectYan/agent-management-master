@@ -44,7 +44,7 @@ module.exports = {
         'kind', 'name', 'notes', 'costume_note',
         'visual_style', 'visual_style_label', 'visual_style_prompt',
         'genre', 'title', 'era_note', 'av_nude', 'formula', 'style_sheet',
-        'dialect_id', 'target_model', 'width', 'height',
+        'dialect_id', 'target_model', 'width', 'height', 'face_template',
       ],
       initialState: {
         thinking: '', reply: '', summary: '', description: '', prompt: '',
@@ -90,6 +90,7 @@ module.exports = {
         title: String(params.title || '').slice(0, 80),
         era_note: String(params.era_note || '').slice(0, 2000),
         av_nude: params.av_nude === true || params.av_nude === 1 || params.av_nude === '1' || params.av_nude === 'true',
+        face_template: String(params.face_template || '').trim().slice(0, 20),
         formula: packed.formula,
         style_sheet: packed.styleSheet,
         dialect_id: String(params.dialect_id || '').trim(),

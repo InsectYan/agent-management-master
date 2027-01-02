@@ -18,6 +18,7 @@
 - `visual_style`：项目画风取值，只抽取这一条风格知识
 - `visual_style_label` / `visual_style_prompt`：项目风格名称和说明。只用来选服装、光影和材质用词，不要写进描述开头。出图时再加在提示词最前面。
 - `av_nude`：为 true 时人物描述写成全裸
+- `face_template`：可选。女性脸系模版，例如 `兔系脸`、`狐系脸`。不传时，女性没有特别说明就按美女方向补细节，并自选一种脸系
 - `dialect_id` / `target_model` / `width` / `height`：可选。有则按对应生图方言写参考图叫法和尺寸；不传或对不上时走 `generic`
 
 ## 出参

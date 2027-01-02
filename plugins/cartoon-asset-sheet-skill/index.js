@@ -1,7 +1,13 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { parseSheetStep } = require('./lib/parseStep');
 const { packStyles, scrubCharacterNotes } = require('../_shared/styleLibrary');
+
+function loadText(name) {
+  return fs.readFileSync(path.join(__dirname, 'templates', name), 'utf8').trim();
+}
 
 module.exports = {
   name: 'cartoon-asset-sheet-skill',
@@ -68,6 +74,12 @@ module.exports = {
         av_nude: params.av_nude === true || params.av_nude === 1 || params.av_nude === '1' || params.av_nude === 'true',
         formula: packed.formula,
         style_sheet: packed.styleSheet,
+        loop_system_prompt: [
+          loadText('loop-system.md'),
+          kind === 'character'
+            ? '人物资产排布锁定：无论哪种模型、哪种画风，三视图都必须写成左侧大幅面部特写，右侧正面、侧面、背面三张无头全身，颈部平齐裁切，不画头部和脸。'
+            : '',
+        ].filter(Boolean).join('\n\n'),
       };
     },
   },

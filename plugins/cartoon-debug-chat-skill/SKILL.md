@@ -25,7 +25,7 @@
 ## 出参说明
 
 - `output.reply`：对话回复
-- `output.prompt`：改过的完整提示词，没改则为空
+- `output.prompt`：改过的完整提示词，没改则为空。这里不写图1、图2这类图片清单
 - `output.image_text`：改过的图片文本，没改则为空
 
 重启 Agent 服务后新技能才会生效。

@@ -6,7 +6,7 @@
 {"done":true,"continue":false,"thinking":"","reply":"","prompt":"","image_text":""}
 
 - reply：给用户看的对话回复。
-- prompt：如果用户要改提示词，这里放改完后的完整提示词。没改就留空。
+- prompt：如果用户要改提示词，这里放改完后的完整提示词。没改就留空。提示词里不要再写图1、图2这类图片清单，图片说明只放在 image_text。
 - image_text：如果用户要改图片说明，这里放改完后的完整图片文本。没改就留空。
 
 当前 part 是 start 时，按首帧静帧来写。part 是 end 时，按尾帧静帧来写。part 是 video 时，按视频提示词来写。

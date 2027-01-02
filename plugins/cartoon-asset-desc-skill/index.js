@@ -105,6 +105,9 @@ module.exports = {
             height: Number(params.height) || 0,
             prompt_part: 'image',
           }),
+          kind === 'character'
+            ? '人物资产排布锁定：参考图是面部特写。无论本次方言是哪一种模型，三视图都必须写成左侧大幅面部特写，右侧正面、侧面、背面三张无头全身，颈部平齐裁切，不画头部和脸。方言包里若写不要设定图排版，那是分镜静帧的规则，不改这一条资产三视图。'
+            : '',
         ].filter(Boolean).join('\n\n'),
       };
     },
